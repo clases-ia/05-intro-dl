@@ -287,16 +287,16 @@ Aquí en la práctica estamos mostrando la recta sobre una de las 6 variables. E
 
 :::
 
-## Un MLP en PyTorch
+## Un MLP en PyTorch{visibility="hidden"}
 
 ![](imagenes/mlp_output.png){width=75%}
 
 
-## Un MLP en PyTorch
+## Un MLP en PyTorch{visibility="hidden"}
 
 ![](imagenes/mlp_layer_activations2.png){width=95%}
 
-## Un MLP en PyTorch
+## Un MLP en PyTorch{visibility="hidden"}
 
 ![](imagenes/mlp_output2.png){width=75%}
 
@@ -311,14 +311,14 @@ Que se ve así en un plano 3D:
 ![](imagenes/relu-2d-base.jpg)
 
 
-## Subiendo una dimensión
+## Subiendo una dimensión{visibility="hidden"}
 
 
 La primera neurona de la primera capa se vería así:
 
 ![](imagenes/relu-2d-0.jpg)
 
-## Subiendo una dimensión
+## Subiendo una dimensión{visibility="hidden"}
 
 
 Todas las neuronas de la capa se combinan:
@@ -338,14 +338,14 @@ Todas las neuronas de la capa se combinan:
 
 ::::
 
-## Subiendo una dimensión
+## Subiendo una dimensión{visibility="hidden"}
 
 
 Tenemos una combinación por neurona, que luego se re-combinan:
 
 ![](imagenes/relu-2d-3.jpg)
 
-## Subiendo una dimensión
+## Subiendo una dimensión{visibility="hidden"}
 
 
 Lo que nos permite generar la aproximación final:
