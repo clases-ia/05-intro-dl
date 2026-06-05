@@ -1,0 +1,1712 @@
+---
+format:
+  revealjs:
+    auto-stretch: false
+    margin: 0
+    slide-number: true
+    scrollable: true
+    preview-links: auto
+    page-layout: custom
+    logo: imagenes/logo_portada2.png
+    css: ine_quarto_styles.css
+
+jupyter: curso-cd-ia
+code-annotations: hover
+---
+
+```{python}
+#| echo: false
+#| output: false
+import numpy as np
+import pandas as pd
+import matplotlib
+import matplotlib.pyplot as plt
+import warnings
+warnings.filterwarnings('ignore')
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from matplotlib.patches import Circle, FancyBboxPatch
+
+torch.manual_seed(42)
+np.random.seed(42)
+
+matplotlib.rcParams['figure.dpi'] = 120
+
+# Paleta compartida para los diagramas generados con matplotlib
+AZUL, NARANJA, VERDE, ROJO = "#1381B0", "#FF961C", "#2CA02C", "#D62728"
+```
+
+#
+
+[<img src="imagenes/logo_portada2.png" width="20%"/>]{.center-justified}
+
+[**Introducción a Deep Learning**]{.big-par .center-justified}
+
+[**Área de Ciencia de Datos**]{.big-par .center-justified}
+
+[**Unidad de Gobierno de Datos**]{.big-par .center-justified}
+
+
+[**Junio 2026**]{.big-par .center-justified}
+
+
+
+
+
+## Temario de hoy
+
+::: {.medium-par .incremental}
+El objetivo de esta clase es construir una **intuición sólida sobre redes neuronales**, desde la neurona individual hasta arquitecturas para secuencias.
+
+1.  **¿Por qué Deep Learning?**Puente desde la clase anterior
+2.  **Componentes de una red feed forward**.  Neurona, capas, activaciones
+3.  **Entrenamiento**.Forward pass, función de pérdida
+4.  **Backpropagation y optimizadores**. SGD, Adam, hiperparámetros
+5.  **Overfitting, underfitting y regularización**
+6.  **Dropout**
+7.  **Mini-ejemplo completo** con los Simpsons
+
+:::
+
+# ¿Por qué Deep Learning?
+
+## Limitaciones del enfoque clásico
+
+::: {.incremental .medium-par}
+En la clase anterior trabajamos con BoW y TF-IDF. Esos enfoques tienen limitaciones importantes:
+
+-   **Pierden el orden** de las palabras: *"no es bueno"* y *"es no bueno"* tienen el mismo vector.
+
+-   **No capturan semántica**: *perro* y *canino* son tan distintos como *perro* y *lavadora*.
+
+-   **Requieren _feature engineering_ manual**: _stopwords_, _stemming_, n-gramas, min_df... todas decisiones manuales.
+
+-   **Son esparsos y de alta dimensión**: miles de columnas, donde casi todas son cero.
+:::
+
+## ¿Qué aporta Deep Learning?
+
+::: {.incremental .medium-par}
+-   **Representaciones aprendidas**: el modelo descubre qué features son útiles, sin que se las digamos.
+
+-   **Composicionalidad**: combina _features_ simples para formar _features_ complejas (caracteres → palabras → frases → sentido).
+
+-   **Escala con los datos**: mientras más datos, mejor rinden -> escalan mejor que los modelos clásicos, que suelen saturarse más rápido.
+
+-   **Versatilidad**: la misma idea (red neuronal) resuelve texto, imagen, audio, tabular, secuencias...
+:::
+
+::: {.fragment .nota-box}
+**Lado B**: necesitan más datos, más cómputo, son más difíciles de interpretar y de debuggear.
+:::
+
+## Features manuales vs. features aprendidas
+
+![](imagenes/diagrama_pipelines.png)
+
+# Componentes de una red feed forward
+
+## ¿Qué es una red neuronal?
+
+
+
+::: {.incremental .small-par}
+Antes de entrar en los detalles, quedémonos con una idea simple: una red neuronal es, en el fondo, una **función** que recibe una entrada (un texto, una imagen, una fila de datos) y produce una salida (una clase, un número, una probabilidad).
+
+-   Lo que la hace especial es que es una función **muy flexible**, con muchos parámetros ajustables, capaz de aproximar relaciones muy complejas.
+
+-   Esos parámetros **no se programan a mano**: se *aprenden* a partir de ejemplos, ajustándolos para que la red acierte cada vez más.
+
+-   Está vagamente inspirada en el cerebro: se compone de muchas unidades simples (**neuronas**) conectadas entre sí, que en conjunto resuelven la tarea.
+:::
+
+::: {.fragment .concepto-box}
+**La idea central es** que en vez de escribir las reglas, le mostramos ejemplos y dejamos que la red descubra por sí sola la función que los explica.
+:::
+
+
+
+
+
+
+
+![](imagenes/neurona_bio_vs_artificial.webp){width=70%}
+
+
+
+
+
+## La anatomía de una red
+
+::: {.medium-par}
+Las neuronas se organizan en **capas**, y la información fluye de una a la siguiente: cada capa transforma la representación que recibe y se la pasa a la próxima.
+:::
+
+::: {.incremental .medium-par}
+-   **Capa de entrada**: recibe los datos (p. ej. el vector que representa un texto).
+-   **Capas ocultas**: transforman la información paso a paso, construyendo representaciones cada vez más útiles
+y complejas.
+-   **Capa de salida**: produce la predicción final (la clase, el número, la probabilidad).
+:::
+
+:::: columns
+
+::: column
+
+![](imagenes/mlp.jpg){}
+:::
+
+
+::: column
+
+::: {.fragment .nota-box }
+En las próximas slides desarmamos esta idea de abajo hacia arriba: primero **una neurona**, luego **una capa**, y finalmente **la red completa** (el MLP).
+:::
+
+:::
+
+::::
+
+## La neurona artificial
+
+::: {.medium-par}
+La unidad básica. Recibe un vector de entradas, las combina con pesos aprendibles y aplica una función no lineal:
+:::
+
+$$y = f(w_1 x_1 + w_2 x_2 + \dots + w_n x_n + b) = f(\mathbf{w}^\top \mathbf{x} + b)$$
+
+:::: columns
+
+
+::: {.column width=40%}
+
+::: { .medium-par}
+-   $\mathbf{x}$: vector de entrada
+-   $\mathbf{w}$: vector de pesos (aprendibles)
+-   $b$: sesgo (aprendible)
+-   $f$: función de activación (no lineal)
+:::
+
+:::
+
+
+::: {.column width=60%}
+
+![Esquema neurona](imagenes/activation-function.png)
+
+:::
+
+
+
+::::
+
+## Una neurona en PyTorch
+
+::: {.medium-par}
+En PyTorch, una capa de neuronas es `nn.Linear(in_features, out_features)`. Aprende $W$ y $b$:
+:::
+
+```{python}
+#| echo: true
+capa = nn.Linear(in_features=3, out_features=1) 
+
+print("Pesos (W):", capa.weight.data)
+print("Sesgo (b):", capa.bias.data)
+
+# Una entrada con 3 features
+x = torch.tensor([[1.0, 2.0, 3.0]])
+y = capa(x)
+print("Salida:", y.item()) 
+```
+
+
+
+
+::: {.fragment .small-par}
+`nn.Linear(3, 1)` es una sola neurona con 3 entradas. `nn.Linear(3, 128)` serían 128 neuronas, cada una con sus propios pesos.
+:::
+
+::: {.callout-note .small-callout .fragment}
+**¿Qué es un tensor?** Un tensor es la estructura de datos fundamental en PyTorch: una generalización de escalares, vectores y matrices a cualquier número de dimensiones. Un escalar es un tensor de dimensión 0, un vector es de dimensión 1, una matriz es de dimensión 2, y así sucesivamente. Los tensores almacenan los datos de entrada, los pesos de la red y los gradientes, y pueden ejecutarse en CPU o GPU.
+:::
+
+
+## De una capa a una red: el MLP
+
+::: {.medium-par}
+Apilando capas obtenemos un **Perceptrón Multicapa** (MLP) o **red feed forward**: la información fluye en una sola dirección, de la entrada a la salida.
+:::
+
+![Diagrama red neuronal (perceptrón multicapa) _fully connected_](imagenes/mlp.jpg){width=58%}
+
+## Un MLP en PyTorch
+
+```{python}
+#| echo: true
+mlp = nn.Sequential(
+    nn.Linear(5, 6), # Capa 1: 5->6
+    nn.ReLU(),
+    nn.Linear(6, 3), # Capa 2: 6->3
+    nn.ReLU(),
+    nn.Linear(3, 1), # Capa de salida: 3 -> 1 (p/e regresión)
+)
+
+# Batch de 4 ejemplos, cada uno con 5 features
+x = torch.randn(4, 5)
+logits = mlp(x)
+print("Shape entrada:", x.shape)
+print("Shape salida: ", logits.shape)
+```
+
+::: {.fragment .concepto-box}
+Una red = **composición de transformaciones lineales + no linealidades**. Sin las no linealidades, apilar capas equivale a una sola capa lineal.
+:::
+
+::: {.fragment .callout-note .small-callout}
+
+## Fórmula ReLU
+
+$\text{ReLU}(x) = \max(0, x)$ -> Vuelve 0 los valores negativos. Su único fin
+es introducir no linealidades para capturar relaciones más complejas en los datos.
+
+:::
+
+## Un MLP en PyTorch
+
+![](imagenes/mlp_layer_activations.png){width=95%}
+
+## Un MLP en PyTorch
+
+![](imagenes/mlp_output.png){width=75%}
+
+
+## Un MLP en PyTorch
+
+![](imagenes/mlp_layer_activations2.png){width=95%}
+
+## Un MLP en PyTorch
+
+![](imagenes/mlp_output2.png){width=75%}
+
+
+## Funciones de activación
+
+::: {.medium-par}
+Las no linealidades son lo que permite a la red aprender funciones complejas. Las tres más comunes:
+:::
+
+```{python}
+#| echo: true
+#| fig-height: 3.5
+#| output-location: column
+z = torch.linspace(-5, 5, 200)
+
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(z, torch.relu(z),    label='ReLU',    linewidth=2)
+ax.plot(z, torch.sigmoid(z), label='Sigmoid', linewidth=2)
+ax.plot(z, torch.tanh(z),    label='Tanh',    linewidth=2)
+ax.axhline(0, color='gray', linewidth=0.5)
+ax.axvline(0, color='gray', linewidth=0.5)
+ax.legend()
+ax.set_xlabel('z')
+ax.set_ylabel('f(z)')
+ax.set_title('Funciones de activación')
+plt.tight_layout()
+plt.show()
+```
+
+## ¿Cuándo usar cada una?
+
+::: {.medium-par}
+| Activación | Rango | Uso típico |
+|---|---|---|
+| **ReLU** | $[0, \infty)$ | Por defecto en capas ocultas. Rápida, simple, evita problemas como el _vanishing gradient_. |
+| **Sigmoid** | $(0, 1)$ | Salida binaria (probabilidad). Rara vez en capas ocultas hoy. |
+| **Tanh** | $(-1, 1)$ | Alternativa a sigmoid en capa de output; centrada en 0. Común en RNN. |
+:::
+
+::: {.fragment .nota-box}
+**Regla práctica**: usar ReLU en las capas ocultas salvo que haya una razón específica para otra cosa.
+:::
+
+## Softmax en la salida para multiclase
+
+::: {.medium-par}
+Para clasificación con $K$ clases, la última capa tiene $K$ neuronas. Softmax convierte esos valores (*logits*) en probabilidades que suman 1:
+:::
+
+$$\text{softmax}(z_i) = \frac{e^{z_i}}{\sum_{j=1}^{K} e^{z_j}}$$
+
+```{python}
+#| echo: true
+logits = torch.tensor([2.0, 1.0, -0.5])
+probs = torch.softmax(logits, dim=0)
+print("Logits:", logits.tolist())
+print("Probs: ", probs.numpy().round(3), " suma =", probs.sum().item())
+```
+
+::: {.fragment .small-par}
+En la práctica, PyTorch combina softmax + log + cross-entropy en `nn.CrossEntropyLoss`, que recibe **logits directamente**. No hace falta aplicar softmax manualmente al entrenar.
+:::
+
+# Entrenamiento: forward pass
+
+## ¿Qué es una pasada hacia adelante?
+
+:::: columns
+
+::: {.column width=35%}
+
+::: {.incremental .medium-par}
+-   Tomar un ejemplo (o batch) de entrada $\mathbf{x}$.
+-   Pasarlo por cada capa, aplicando $\mathbf{z} = W\mathbf{x} + \mathbf{b}$ y luego la activación.
+-   Obtener la predicción $\hat{\mathbf{y}}$ en la salida.
+-   Compararla con la etiqueta real $\mathbf{y}$ usando una **función de pérdida** $\mathcal{L}(\hat{\mathbf{y}}, \mathbf{y})$.
+:::
+
+:::
+
+::: {.column width=65%}
+
+![](imagenes/forward_pass.png){}
+:::
+
+::::
+
+
+## Forward pass en PyTorch
+
+:::: columns
+
+
+::: {.column width=60%}
+```{python}
+#| echo: true
+class MLPMini(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.fc1 = nn.Linear(4, 8)
+        self.fc2 = nn.Linear(8, 3)
+
+    def forward(self, x):
+        h = torch.relu(self.fc1(x))
+        return self.fc2(h)       # devolvemos logits
+
+model = MLPMini()
+
+# Un batch de 2 ejemplos con 4 features
+x = torch.randn(2, 4)
+logits = model(x)
+probs = torch.softmax(logits, dim=1)
+
+print("Logits:\n", logits.detach().numpy().round(3))
+print("\nProbabilidades:\n", probs.detach()\
+                          .numpy().round(3))
+```
+:::
+
+::: {.column width=40%}
+
+::: {.callout-warning .small-callout}
+
+## Dos formas de crear arquitecturas
+
+Pueden notar que aquí creamos la arquitectura de forma más manual: en `__init__`
+definimos las capas de la arquitectura y en `forward` definimos cómo fluye la 
+información. Esta última es más flexible, pero más engorrosa, como pueden ver.
+
+
+:::
+
+
+:::
+
+::::
+
+## Función de pérdida
+
+
+:::: columns
+
+
+::: {.column width=60%}
+
+::: {.medium-par}
+
+::: fragment
+Hasta el momento el modelo no tiene ninguna noción de si sus predicciones son buenas o malas. Básicamente está prediciendo de forma aleatoria. Para que el modelo realmente pueda aprender a predecir es necesario una **función de pérdida**.
+:::
+
+<br>
+
+::: fragment
+En corto, es una función que **depende de la relación entre el valor verdadero $y$ y el valor predicho $\hat{y}$ **. Mientras más lejos estén ambas, peor la predicción y más grande la pérdida. El modelo trata de minimizar el
+resultado de esta función.
+:::
+
+:::
+
+::: fragment
+$$\min\mathcal{L} = f(y, \hat{y})$$
+:::
+
+:::
+
+
+::: {.column width=40%}
+
+
+:::: r-stack
+
+::: {.fragment .fade-out}
+![Función de pérdida con dos input ](imagenes/perdida_2neuronas.png)
+:::
+
+
+::: {.fragment .fade-in-then-out}
+![Función de pérdida con dos input ](imagenes/loss2.jpg)
+:::
+
+::::
+
+:::
+
+
+::::
+
+## Función de pérdida: cross-entropy
+
+::: small-par
+Para clasificación multiclase, la pérdida estándar es **cross-entropy**, que penaliza fuertemente asignar baja probabilidad a la clase correcta:
+:::
+
+$$\mathcal{L} = -\sum_{i=1}^{K} y_i \log(\hat{y}_i)$$
+
+::: {.small-par}
+donde $y_i = 1$ para la clase correcta y 0 para las demás.
+:::
+
+```{python}
+#| echo: true
+loss_fn = nn.CrossEntropyLoss()
+# Dos ejemplos, 3 clases. Etiquetas: clase 0 y clase 2.
+logits = torch.tensor([[2.0, 0.5, -1.0],    # modelo "acierta" (logit alto para clase 0)
+                       [0.1, 0.2,  3.0]])   # modelo "acierta" (logit alto para clase 2)
+probs = torch.softmax(logits, dim=1)
+print(f'{probs=}')
+y_true = torch.tensor([0, 2])
+print("Loss (buenas predicciones):", loss_fn(logits, y_true).item())
+# Ahora con predicciones malas
+logits_malo = torch.tensor([[-1.0, 0.0, 2.0],
+                            [ 3.0, 0.0, -1.0]])
+print("Loss (malas predicciones): ", loss_fn(logits_malo, y_true).item())
+```
+
+
+::: notes
+Ojo, la función es para una sola muestra. En la práctica obtenemos la media a lo largo
+de las muestras de este valor.
+
+
+:::
+
+
+# Backpropagation y optimizadores
+
+## El problema de aprender
+
+::: {.medium-par}
+La red tiene miles (o millones) de parámetros. ¿Cómo los ajustamos para reducir la pérdida?
+:::
+
+::: {.fragment .concepto-box}
+**Idea central**: calcular, para cada parámetro, en qué dirección y cuánto hay que moverlo para que la pérdida baje. Esa dirección es el **gradiente**.
+:::
+
+![](imagenes/perdida_gradiente.png){width=45%}
+
+## Backpropagation: la regla de la cadena {auto-animate=true}
+
+
+::: {.medium-par}
+**Backpropagation** es el algoritmo que calcula los gradientes eficientemente, propagando el error **desde la salida hacia la entrada**, aplicando la regla de la cadena capa por capa.
+:::
+
+::: {.fragment .medium-par}
+Conceptualmente, para cada parámetro $w$:
+
+$$\frac{\partial \mathcal{L}}{\partial w} = \frac{\partial \mathcal{L}}{\partial \text{salida}} \cdot \frac{\partial \text{salida}}{\partial \text{capa oculta}} \cdot \dots \cdot \frac{\partial \text{...}}{\partial w}$$
+:::
+
+## Backpropagation: la regla de la cadena {auto-animate=true}
+
+:::: columns
+
+
+::: {.column width=60%}
+
+::: {.medium-par}
+**Backpropagation** es el algoritmo que calcula los gradientes eficientemente, propagando el error **desde la salida hacia la entrada**, aplicando la regla de la cadena capa por capa.
+:::
+
+
+Conceptualmente, para cada parámetro $w$:
+
+$$
+\color{red}{\frac{\partial \mathcal{L}}{\partial w}}
+=
+\frac{\partial \mathcal{L}}{\partial \text{salida}}
+\cdot
+\frac{\partial \text{salida}}{\partial \text{capa oculta}}
+\cdot
+\dots
+\cdot
+\frac{\partial \text{...}}{\partial w}
+$$
+
+
+::: { .medium-par}
+Básicamente queremos medir cuánto cambia la pérdida $\mathcal{L}$ cuando movemos un poco
+los pesos $w$. Como cada capa depende de la anterior (funciones anidadas) podemos expresarlo
+como una regla de la cadena, lo que resulta eficiente matemáticamente.
+:::
+
+
+
+:::
+
+
+::: {.column width=40%}
+
+Recordando nuestro código:
+
+``` python
+
+z1 = mlp[0](x)   # Linear(5, 6)
+z2 = mlp[1](z1)  # ReLU
+z3 = mlp[2](z2)  # Linear(6, 3)
+z4 = mlp[3](z3)  # ReLU
+z5 = mlp[4](z4)  # Linear(3, 1)
+
+
+```
+
+::: fragment
+
+Vemos que `z1` depende de `x`, `z2` depende de `z1`, `z3` depende de `z2` y así... esto es 
+precisamente lo que nos permite aplicar la regla de la cadena.
+
+:::
+
+
+:::
+
+::::
+
+
+::: {.fragment .medium-par}
+La buena noticia: **PyTorch lo hace por nosotros** con `loss.backward()`.
+:::
+
+## Ajuste de los pesos
+
+::: {.medium-par}
+Ya sabemos cuánto afecta cada peso a la pérdida (${\frac{\partial \mathcal{L}}{\partial w}}$). El último paso es **actualizarlos**, dando un pequeño paso en la dirección opuesta al gradiente:
+:::
+
+$$w_{nuevo}=w_{viejo} - \eta\,{\frac{\partial \mathcal{L}}{\partial w}}$$
+
+::: {.medium-par}
+-   El **signo negativo** nos mueve hacia donde la pérdida baja.
+-   $\eta$ (**learning rate**) controla el tamaño del paso: la importancia que le damos al gradiente en cada actualización.
+:::
+
+::: {.fragment .callout-note .small-callout}
+¿Y para las **capas intermedias**? Su gradiente también usa la regla de la cadena, reutilizando lo ya computado en las capas posteriores. El desarrollo completo está en el **[Anexo](#anexo-backprop)**. En la práctica, `loss.backward()` lo hace por nosotros.
+:::
+
+## Un paso de entrenamiento en PyTorch
+
+```{python}
+#| echo: true
+model = MLPMini()
+optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+loss_fn = nn.CrossEntropyLoss()
+
+x = torch.randn(16, 4)             # batch de 16 ejemplos
+y = torch.randint(0, 3, (16,))     # etiquetas aleatorias
+
+# 1. Forward
+logits = model(x)
+loss = loss_fn(logits, y)
+print(f"Loss antes del paso: {loss.item():.4f}")
+
+# 2. Backward — calcula gradientes
+optimizer.zero_grad()   # <1>
+loss.backward()         # <2>
+
+# 3. Update — aplica los gradientes
+optimizer.step() # <3>
+
+# Verificamos que la loss bajó
+loss_despues = loss_fn(model(x), y)
+print(f"Loss después del paso: {loss_despues.item():.4f}")
+```
+1. Si no limpiamos gradientes aquí, luego se acumulan (se suman).
+2. Aquí corre algoritmo de backpropagation (calculamos gradientes)
+3. Aquí actualizamos parámetros (usamos gradientes)
+
+## El bucle de entrenamiento completo
+
+::: {.medium-par}
+Entrenar una red = repetir el paso anterior muchas veces sobre muchos batches:
+:::
+
+```{python}
+#| echo: true
+#| eval: false
+for epoch in range(n_epochs):
+    for x_batch, y_batch in train_loader:
+        # Forward
+        logits = model(x_batch)
+        loss = loss_fn(logits, y_batch)
+
+        # Backward + update
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+    # (opcional) evaluar en validación al final del epoch
+    val_loss = evaluar(model, val_loader, loss_fn)
+    print(f"Epoch {epoch}: train={loss.item():.3f}  val={val_loss:.3f}")
+```
+
+::: {.fragment .small-par}
+No ejecutamos este bloque aquí por temas de tiempo.
+:::
+
+::: {.callout-note .small-callout}
+A diferencia del ML tradicional, en Deep Learning entrenamos en **batches** (usualmente 16, 32 ó 64
+ejemplos a la vez). Una vez ya pasamos por todos los ejemplos que tenemos disponibles, se completa una
+**época o epoch**. Entrenamos tantas épocas como sea necesario para que nuestros resultados sean 
+lo mejor posibles
+:::
+
+
+
+## Optimizadores: SGD vs. Adam
+
+::: {.medium-par}
+| Optimizador | Idea | Cuándo usarlo |
+|---|---|---|
+| **SGD** | Avanza en la dirección del gradiente con learning rate fijo | Cuando se quiere control fino; puede requerir tunear mucho |
+| **SGD + momentum** | Acumula inercia para no oscilar en direcciones planas | Común en visión por computador |
+| **Adam** | Adapta el learning rate por parámetro usando medias móviles | **Default razonable** para la mayoría de problemas |
+:::
+
+:::: columns
+
+
+::: {.column width=70%}
+
+```{python}
+#| echo: false
+#| fig-align: center
+# Superficie de loss mal condicionada (valle alargado) y tres optimizadores
+a, b = 1.0, 18.0
+grad = lambda p: np.array([a * p[0], b * p[1]])
+start = np.array([-4.3, 1.6])
+
+def _sgd(lr, n=40):
+    p = start.copy(); path = [p.copy()]
+    for _ in range(n): p = p - lr * grad(p); path.append(p.copy())
+    return np.array(path)
+
+def _momentum(lr, beta=0.85, n=40):
+    p = start.copy(); v = np.zeros(2); path = [p.copy()]
+    for _ in range(n): v = beta * v + grad(p); p = p - lr * v; path.append(p.copy())
+    return np.array(path)
+
+def _adam(lr, b1=0.9, b2=0.999, eps=1e-8, n=40):
+    p = start.copy(); m = np.zeros(2); s = np.zeros(2); path = [p.copy()]
+    for t in range(1, n + 1):
+        g = grad(p); m = b1*m + (1-b1)*g; s = b2*s + (1-b2)*g**2
+        p = p - lr * (m/(1-b1**t)) / (np.sqrt(s/(1-b2**t)) + eps); path.append(p.copy())
+    return np.array(path)
+
+trayectorias = [("SGD", _sgd(0.10), AZUL),
+                ("SGD + momentum", _momentum(0.02), VERDE),
+                ("Adam", _adam(0.30), ROJO)]
+X, Y = np.meshgrid(np.linspace(-5, 5, 300), np.linspace(-2, 2, 300))
+Z = 0.5 * (a * X**2 + b * Y**2)
+
+fig, ax = plt.subplots(figsize=(5, 2.5))
+ax.contour(X, Y, Z, levels=18, colors="gray", linewidths=0.5, alpha=0.6)
+for nombre, path, c in trayectorias:
+    ax.plot(path[:, 0], path[:, 1], "-o", color=c, ms=2.5, lw=1.6, label=nombre)
+ax.plot(0, 0, "*", color="black", ms=14, label="mínimo")
+ax.plot(*start, "ko", ms=5)
+ax.set_xticks([]); ax.set_yticks([])
+ax.set_xlabel("$w_1$"); ax.set_ylabel("$w_2$")
+ax.set_title("Misma superficie de loss, mismo punto inicial")
+ax.legend(loc="upper right", fontsize=8, framealpha=0.9)
+plt.tight_layout(); plt.show()
+```
+:::
+
+
+::: column
+
+::: {.fragment .small-callout .callout-note}
+
+
+SGD (azul) **zigzaguea**, el momentum acumula inercia y Adam, al adaptar el paso por parámetro, avanza de forma más directa al mínimo.
+:::
+
+:::
+
+::::
+
+## Hiperparámetros clave
+
+::: {.medium-par}
+| Hiperparámetro | Qué controla | Rango típico |
+|---|---|---|
+| **Learning rate** (`lr`) | Tamaño del paso en cada update | 1e-4 a 1e-2 |
+| **Batch size** | Nº de ejemplos por update | 16, 32, 64, 128 |
+| **Epochs** | Nº de pasadas por todo el dataset | 10 a 100+ |
+| **Hidden size** | Nº de neuronas en capas ocultas | 32 a 1024 |
+| **Nº de capas** | Profundidad de la red | 2 a 10+ |
+:::
+
+::: {.fragment .nota-box}
+El learning rate es **el hiperparámetro más importante**. Si lr es muy alto: la loss oscila o diverge. Si es muy bajo: el entrenamiento es lentísimo. Probar escalas log: 1e-4, 1e-3, 1e-2.
+:::
+
+# Overfitting y underfitting
+
+## Los dos fracasos del aprendizaje
+
+::: {.concepto-box .medium-par}
+-   **Underfitting**: el modelo no logra aprender ni siquiera los patrones del entrenamiento. Alto error en train y test.
+-   **Overfitting**: el modelo memoriza el entrenamiento pero no generaliza. Bajo error en train, alto en test.
+:::
+
+```{python}
+#| echo: false
+#| fig-align: center
+rng = np.random.default_rng(7)
+xf = np.sort(rng.uniform(0, 1, 18))
+yf = np.sin(2 * np.pi * xf) + rng.normal(0, 0.22, 18)
+xx = np.linspace(xf.min(), xf.max(), 300)   # sin extrapolar fuera de los datos
+
+fig, axes = plt.subplots(1, 3, figsize=(12, 3.3), sharey=True)
+for ax, (g, titulo, c) in zip(axes, [(1, "Underfit", AZUL), (3, "Good fit", VERDE), (12, "Overfit", ROJO)]):
+    coef = np.polyfit(xf, yf, g)
+    ax.scatter(xf, yf, color="black", s=22, zorder=3)
+    ax.plot(xx, np.polyval(coef, xx), color=c, lw=2.2)
+    ax.set_ylim(-2, 2); ax.set_title(f"{titulo}  (grado {g})")
+    ax.set_xticks([]); ax.set_yticks([])
+axes[0].set_ylabel("y")
+plt.tight_layout(); plt.show()
+```
+
+::: {.fragment .small-par}
+El **underfit** (recta) no captura la forma; el **good fit** sigue la tendencia; el **overfit** pasa por casi todos los puntos pero oscila de forma absurda entre ellos.
+:::
+
+## Curvas de entrenamiento: diagnóstico
+
+```{python}
+#| echo: false
+#| fig-height: 3.5
+d = np.load("data/loss_curves.npz")
+ep = d["epochs"]
+
+fig, axes = plt.subplots(1, 3, figsize=(12, 3.5), sharey=True)
+axes[0].plot(ep, d["underfit_train"], label="train", color="#1381B0")
+axes[0].plot(ep, d["underfit_val"], label="val", color="#FF961C")
+axes[0].set_title("Underfit"); axes[0].legend(); axes[0].set_xlabel("epoch")
+axes[0].set_ylabel("loss")
+
+axes[1].plot(ep, d["goodfit_train"], label="train", color="#1381B0")
+axes[1].plot(ep, d["goodfit_val"], label="val", color="#FF961C")
+axes[1].set_title("Good fit"); axes[1].legend(); axes[1].set_xlabel("epoch")
+
+axes[2].plot(ep, d["overfit_train"], label="train", color="#1381B0")
+axes[2].plot(ep, d["overfit_val"], label="val", color="#FF961C")
+axes[2].set_title("Overfit"); axes[2].legend(); axes[2].set_xlabel("epoch")
+
+plt.tight_layout()
+plt.show()
+```
+
+::: {.medium-par}
+Las curvas de **train loss** y **validation loss** en función del epoch son la mejor herramienta de diagnóstico.
+:::
+
+## ¿Cómo leer las curvas?
+
+::: {.medium-par}
+-   **Ambas altas y planas** → *underfit*. Modelo muy simple, pocos datos útiles o lr mal calibrado.
+-   **Ambas bajan y convergen cerca** → *good fit*. Seguir así.
+-   **Train baja, val empieza a subir** → *overfit*. Detener antes o regularizar.
+:::
+
+::: {.fragment .concepto-box}
+**Idea clave**: lo que nos importa es el error en datos **que el modelo no ha visto** (validación/test), no en los que usó para entrenar.
+:::
+
+## Early stopping
+
+::: {.medium-par}
+Si observamos que la val loss empieza a subir, podemos **detener el entrenamiento** en el epoch donde estaba más baja, y quedarnos con esos pesos. Se llama *early stopping*.
+:::
+
+```{python}
+#| echo: false
+#| fig-height: 3.2
+fig, ax = plt.subplots(figsize=(6.5, 3.2))
+ax.plot(ep, d["overfit_train"], label="train", color="#1381B0")
+ax.plot(ep, d["overfit_val"], label="val", color="#FF961C")
+best_epoch = int(ep[np.argmin(d["overfit_val"])])
+ax.axvline(best_epoch, color="red", linestyle="--", label=f"mejor epoch = {best_epoch}")
+ax.set_xlabel("epoch"); ax.set_ylabel("loss")
+ax.set_title("Early stopping: detener en el mínimo de val loss")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+# Regularización
+
+## ¿Qué es regularizar?
+
+::: {.concepto-box .medium-par}
+Regularizar = **penalizar la complejidad** del modelo para que prefiera soluciones simples, que suelen generalizar mejor.
+:::
+
+::: {.incremental .medium-par}
+Hay varias formas de hacerlo:
+
+-   **L2 (weight decay)**: penalizar pesos grandes.
+-   **L1**: penalizar pesos no nulos (induce _sparsity_).
+-   **Dropout**: apagar neuronas al azar durante el entrenamiento.
+-   **Data augmentation**: generar variantes sintéticas de los datos.
+-   **Early stopping**: técnicamente, también regulariza.
+:::
+
+## Regularización L2 (weight decay)
+
+::: {.medium-par}
+Se agrega un término a la pérdida que penaliza la magnitud de los pesos:
+:::
+
+$$\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{datos}} + \lambda \sum_j w_j^2$$
+
+::: {.medium-par}
+Así, el optimizador prefiere soluciones con pesos pequeños, que tienden a ser más suaves.
+:::
+
+```{python}
+#| echo: true
+#| eval: false
+# En PyTorch se pasa como weight_decay al optimizador
+optimizer = torch.optim.Adam(
+    model.parameters(),
+    lr=1e-3,
+    weight_decay=1e-4    # <- coeficiente λ
+)
+```
+
+::: {.fragment .small-par}
+**L1** tiene un efecto similar pero usa $|w_j|$ en vez de $w_j^2$, y tiende a llevar pesos exactamente a cero (feature selection implícita).
+:::
+
+## Data augmentation
+
+::: {.medium-par}
+Otra forma de regularizar: **generar variaciones** de los datos de entrenamiento que preserven la etiqueta.
+:::
+
+::: {.incremental .medium-par}
+-   **Imágenes**: rotar, recortar, cambiar brillo.
+-   **Texto**: reemplazar palabras por sinónimos, eliminar tokens al azar, traducción ida-y-vuelta.
+-   **Audio**: agregar ruido, cambiar velocidad.
+:::
+
+::: {.fragment .medium-par}
+El modelo ve "más datos" (en un sentido amplio), lo que reduce la tendencia a memorizar.
+:::
+
+# Dropout
+
+## La idea de Dropout
+
+::: {.incremental .medium-par}
+-   Durante el entrenamiento, **apagar al azar** un porcentaje $p$ de las neuronas de una capa (sus salidas se ponen en 0) en cada forward pass.
+
+-   La red no puede depender demasiado de ninguna neurona individual → aprende representaciones más robustas.
+
+-   Es como entrenar un **ensemble** de muchas redes pequeñas distintas, todas con pesos compartidos.
+:::
+
+```{python}
+#| echo: false
+#| fig-align: center
+capas = [3, 5, 5, 2]
+_pos = {(li, ni): (li * 2.0, yy)
+        for li, nc in enumerate(capas)
+        for ni, yy in enumerate(np.linspace(-(nc-1)/2, (nc-1)/2, nc))}
+
+def _draw(ax, apagadas, titulo):
+    for li in range(len(capas) - 1):
+        for ni in range(capas[li]):
+            for nj in range(capas[li + 1]):
+                if (li, ni) in apagadas or (li + 1, nj) in apagadas: continue
+                x0, y0 = _pos[(li, ni)]; x1, y1 = _pos[(li + 1, nj)]
+                ax.plot([x0, x1], [y0, y1], color="gray", lw=0.4, alpha=0.5, zorder=1)
+    for (li, ni), (xx, yy) in _pos.items():
+        off = (li, ni) in apagadas
+        ax.add_patch(Circle((xx, yy), 0.16, color="white" if off else AZUL,
+                            ec=ROJO if off else AZUL, lw=1.5, zorder=2))
+        if off:
+            for s in (1, -1):
+                ax.plot([xx-0.14, xx+0.14], [yy-0.14*s, yy+0.14*s], color=ROJO, lw=1.6, zorder=3)
+    ax.set_title(titulo, fontsize=11)
+    ax.set_xlim(-0.5, 6.5); ax.set_ylim(-3, 3); ax.axis("off"); ax.set_aspect("equal")
+
+ocultas = [(li, ni) for li in (1, 2) for ni in range(capas[li])]
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.6))
+for ax, seed in zip(axes, (1, 2)):
+    apagadas = set(map(tuple, np.random.default_rng(seed).permutation(ocultas)[:3].tolist()))
+    _draw(ax, apagadas, f"Forward (batch {seed}): ~30% apagadas")
+plt.tight_layout(); plt.show()
+```
+
+::: {.fragment .small-par}
+En cada forward se apaga un subconjunto **distinto** de neuronas: la red nunca puede depender de una sola.
+:::
+
+## Dropout en PyTorch
+
+```{python}
+#| echo: true
+model = nn.Sequential(
+    nn.Linear(100, 64),
+    nn.ReLU(),
+    nn.Dropout(p=0.3),    # apaga ~30% de las activaciones
+    nn.Linear(64, 32),
+    nn.ReLU(),
+    nn.Dropout(p=0.3),
+    nn.Linear(32, 4)      # 4 clases
+)
+
+# Forward con dropout activo
+model.train()
+x = torch.randn(2, 100)
+print("Dos forwards en modo train (el output difiere por el dropout):")
+print(model(x)[:, 0].detach().numpy().round(3))
+print(model(x)[:, 0].detach().numpy().round(3))
+```
+
+::: {.fragment .nota-box}
+**Importante**: dropout **solo debe actuar durante el entrenamiento**. En evaluación o inferencia, todas las neuronas están activas. Se controla con `model.train()` / `model.eval()`.
+:::
+
+# Ejemplo end-to-end con los Simpsons
+
+## Volvemos a los Simpsons
+
+::: {.medium-par}
+Retomamos el dataset de la clase anterior: diálogos de Homero, Marge, Bart y Lisa. Objetivo: clasificar al personaje a partir del texto.
+:::
+
+```{python}
+#| echo: true
+client = Minio(
+    endpoint="api-minio.ine.gob.cl",
+    access_key=os.getenv("MINIO_ACCESS_KEY"),
+    secret_key=os.getenv("MINIO_SECRET_KEY"),
+    secure=True,
+)
+client._region_map["desarrollo"] = "us-east-1"
+response = client.get_object("desarrollo",
+  "ooee/clases_ia/datos/data_simpsons.parquet")
+content = response.read()
+data = pd.read_parquet(io.BytesIO(content))
+data = data.dropna(subset=["spoken_words"])
+data = data[data["spoken_words"].str.strip().astype(bool)].copy()
+
+print(f"Filas: {len(data):,}")
+print(data["raw_character_text"].value_counts())
+```
+
+## Representación: BoW como entrada a la red
+
+::: {.medium-par}
+Como puente con la clase anterior, empezamos usando **BoW** como entrada a un MLP. El MLP aprende una transformación no lineal sobre ese vector.
+:::
+
+```{python}
+#| echo: true
+#| eval: false
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.model_selection import train_test_split
+
+vec = CountVectorizer(min_df=10, max_features=5000)
+X = vec.fit_transform(data["spoken_words"]).toarray().astype("float32")
+y = data["raw_character_text"].astype("category").cat.codes.values
+
+X_tr, X_te, y_tr, y_te = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+```
+
+::: {.fragment .small-par}
+No ejecutamos el bloque anterior para mantener el render rápido — el vector BoW tiene miles de columnas.
+:::
+
+## Definición del modelo
+
+```{python}
+#| echo: true
+class ClasificadorSimpsons(nn.Module):
+    def __init__(self, vocab_size, hidden=128, n_clases=4, p_drop=0.3):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(vocab_size, hidden),
+            nn.ReLU(),
+            nn.Dropout(p_drop),
+            nn.Linear(hidden, hidden // 2),
+            nn.ReLU(),
+            nn.Dropout(p_drop),
+            nn.Linear(hidden // 2, n_clases),
+        )
+
+    def forward(self, x):
+        return self.net(x)
+
+# Verificamos shapes con datos dummy
+model = ClasificadorSimpsons(vocab_size=5000)
+dummy = torch.randn(8, 5000)
+print("Salida:", model(dummy).shape, "(batch=8, n_clases=4)")
+```
+
+## Loop de entrenamiento
+
+```{python}
+#| echo: true
+#| eval: false
+from torch.utils.data import DataLoader, TensorDataset
+
+train_ds = TensorDataset(torch.from_numpy(X_tr), torch.from_numpy(y_tr).long())
+train_ld = DataLoader(train_ds, batch_size=64, shuffle=True)
+
+model = ClasificadorSimpsons(vocab_size=X_tr.shape[1])
+opt = torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)
+loss_fn = nn.CrossEntropyLoss()
+
+for epoch in range(10):
+    model.train()
+    for xb, yb in train_ld:
+        opt.zero_grad()
+        loss = loss_fn(model(xb), yb)
+        loss.backward()
+        opt.step()
+    print(f"Epoch {epoch}: loss final batch = {loss.item():.3f}")
+```
+
+![](imagenes/training.png){width=50%}
+
+## Comparación modelos
+
+Comparemos cómo le va a este modelo comparado a lo que vimos en la clase anterior.
+
+:::: columns
+
+::: column
+
+##### Clase anterior
+
+![](imagenes/clas_report_logistic.png)
+
+:::
+
+::: column
+##### Esta clase
+
+![](imagenes/reporte_simpsons.png)
+
+:::
+
+
+::::
+
+
+:::{.callout-important .small-callout}
+
+## Importante
+
+Podemos ver que los rendimientos son casi idénticos. El verdadero valor de las redes
+neuronales para problemas de texto viene con las que se desarrollaron específicamente
+para secuencias (próxima clase)
+
+:::
+
+## Notas sobre config de un modelo en la práctica
+
+:::: columns
+
+::: {.column width=60%}
+
+::: incremental
+- Pueden ver que un modelo de redes neuronales comienza rápidamente a acumular hiperparámetros
+que muchas veces queremos iterar.
+
+- Resulta poco práctico tener que navegar el código cada vez
+para hacer experimentos.
+
+
+
+:::
+
+:::
+
+::: {.column width=40%}
+
+![](imagenes/config_gru1.png)
+:::
+
+::::
+
+## Notas sobre config de un modelo en la práctica
+
+:::: columns
+
+::: {.column width=60%}
+
+
+- Pueden ver que un modelo de redes neuronales comienza rápidamente a acumular hiperparámetros
+que muchas veces queremos iterar.
+
+- Resulta poco práctico tener que navegar el código cada vez
+para hacer experimentos.
+
+- Una forma de facilitar esto es tener un archivo de configuración centralizado: cada
+valor configurable se almacena aquí, luego el código se conecta a este archivo y llama sus valores.
+
+
+
+
+
+:::
+
+::: {.column width=40%}
+
+```json
+
+{
+    "name": "GRU",
+    "clasificador": "ciuo",
+    "modelo_final": true,
+    "one_digit": false,
+    "version_modelo": 1,
+    "n_gpu": 1,
+
+    "arch": {
+        "type": "CompleteTextClassifier",
+        "args": {
+            "embedding_trainable": true
+
+        }
+    },
+    "funcion_procesamiento": {
+        "type": "procesar_para_gru",
+        "args": {}
+    },
+    "dataset": {
+        "type": "TextGRUDataset",
+        "args": {}
+    },
+    "train_function": {
+        "type": "train_gru",
+        "args": {}
+    },
+    "test_function": {
+        "type": "test_gru",
+        "args": {}
+    },
+    "tokenizer": {
+        "type": "WordTokenizer",
+        "args": {
+            "oov_token": "OOV"
+        }
+    },
+    "dataloader": {
+        "type": "DataLoader",
+        "args": {
+            "batch_size": 32,
+            "shuffle": true
+        }
+    },
+    "optimizer": {
+        "type": "AdamW",
+        "args": {
+            "lr": 0.0001,
+            "betas": [
+                0.9,
+                0.999
+            ],
+            "eps": 1e-07,
+            "weight_decay": 0.01
+        }
+    },
+    "loss": {
+        "type": "CrossEntropyLoss",
+        "args": {}
+    },
+    "metrics": [
+        "accuracy"
+    ],
+    "lr_scheduler": {
+        "type": "get_linear_schedule_with_warmup",
+        "args": {
+            "num_warmup_steps": 0
+        }
+    },
+    "trainer": {
+        "epochs": 100,
+        "save_dir": "saved/",
+        "save_period": 1,
+        "verbosity": 2,
+        "monitor": "min val_loss",
+        "early_stop": 10,
+        "tensorboard": false
+    }
+}
+
+
+
+
+```
+
+
+
+
+
+:::
+
+::::
+
+
+## Notas sobre config de un modelo en la práctica
+
+:::: columns
+
+::: {.column width=60%}
+
+
+- Pueden ver que un modelo de redes neuronales comienza rápidamente a acumular hiperparámetros
+que muchas veces queremos iterar.
+
+- Resulta poco práctico tener que navegar el código cada vez
+para hacer experimentos.
+
+- Una forma de facilitar esto es tener un archivo de configuración centralizado: cada
+valor configurable se almacena aquí, luego el código se conecta a este archivo y llama sus valores.
+
+- Esto ahorra tiempo y evita posibles errores (p/e no actualizar todas las variables que había
+que actualizar entre experimento y experimento)
+
+
+
+
+:::
+
+::: {.column width=40%}
+
+![](imagenes/ejemplo_repeticion_config.png){width=100%}
+
+
+:::
+
+::::
+
+
+
+
+## Tarea
+
+Ahora, intenten usar `ciuo.parquet` para entrenar un modelo MLP, similar a como
+vimos en esta clase.
+
+# Arquitecturas para secuencias
+
+## El problema del orden
+
+::: {.incremental .medium-par}
+-   BoW y TF-IDF tratan al texto como una **bolsa sin orden**.
+-   Pero el orden importa: *"ella no es feliz"* ≠ *"no, ella es feliz"*.
+-   Un MLP clásico recibe un vector de tamaño fijo; no puede procesar secuencias de largo variable de manera natural.
+:::
+
+::: {.fragment .concepto-box}
+**Idea**: procesar el texto **token por token**, manteniendo un **estado interno** que acumule información de lo visto hasta ahora.
+:::
+
+## Del one-hot a embeddings densos
+
+::: {.incremental .medium-par}
+-   Representar cada palabra como un vector one-hot de tamaño *vocab* es ineficiente y pierde relaciones entre palabras.
+
+-   Los **embeddings** son vectores densos de baja dimensión (50–300) que se aprenden junto con la red.
+
+-   Palabras con usos similares terminan con vectores cercanos en ese espacio.
+:::
+
+```{python}
+#| echo: false
+#| fig-align: center
+rng = np.random.default_rng(3)
+grupos = [(["rey", "reina", "príncipe", "princesa"], (-3, 2), AZUL),
+          (["perro", "gato", "caballo", "vaca"], (3, 2), NARANJA),
+          (["lunes", "martes", "miércoles", "jueves"], (0, -3), VERDE)]
+
+fig, ax = plt.subplots(figsize=(6.5, 4.0))
+for palabras, (cx, cy), c in grupos:
+    pts = np.array([cx, cy]) + rng.normal(0, 0.7, (len(palabras), 2))
+    ax.scatter(pts[:, 0], pts[:, 1], color=c, s=60, zorder=3, edgecolor="white")
+    for (px, py), w in zip(pts, palabras):
+        ax.annotate(w, (px, py), fontsize=10, xytext=(4, 4), textcoords="offset points")
+ax.set_title("Embeddings: palabras de uso similar quedan cerca")
+ax.set_xlabel("dim 1"); ax.set_ylabel("dim 2"); ax.set_xticks([]); ax.set_yticks([])
+plt.tight_layout(); plt.show()
+```
+
+::: {.fragment .small-par}
+Es una proyección 2D (t-SNE / UMAP) de un espacio de 50–300 dimensiones: la red **aprende** esta geometría sola, sin que le digamos qué palabras se parecen.
+:::
+
+## Embeddings en PyTorch
+
+```{python}
+#| echo: true
+vocab_size = 10_000
+embed_dim = 64
+emb = nn.Embedding(vocab_size, embed_dim)
+
+# Un batch de 3 secuencias, cada una con 5 tokens (índices de palabras)
+tokens = torch.randint(0, vocab_size, (3, 5))
+vectores = emb(tokens)
+
+print("Shape tokens:   ", tokens.shape,    "(batch=3, seq_len=5)")
+print("Shape vectores: ", vectores.shape, "(batch=3, seq_len=5, embed_dim=64)")
+```
+
+::: {.fragment .small-par}
+También se pueden usar embeddings **pre-entrenados** (word2vec, GloVe, fastText) y congelarlos o afinarlos durante el entrenamiento.
+:::
+
+# RNN
+
+## Redes recurrentes: la idea
+
+::: {.medium-par}
+Una **RNN** procesa la secuencia token a token, manteniendo un **estado oculto** $h_t$ que se actualiza en cada paso:
+:::
+
+$$h_t = f(W_h \, h_{t-1} + W_x \, x_t + b)$$
+
+::: {.medium-par}
+donde $x_t$ es el embedding del token en la posición $t$, y $h_{t-1}$ es el estado tras procesar los tokens anteriores.
+:::
+
+```{python}
+#| echo: false
+#| fig-align: center
+n = 4
+fig, ax = plt.subplots(figsize=(9, 3.0))
+for t in range(n):
+    x = t * 2.4
+    ax.add_patch(FancyBboxPatch((x-0.5, -0.5), 1.0, 1.0, boxstyle="round,pad=0.05",
+                                fc="#E6F2F8", ec=AZUL, lw=1.8, zorder=2))
+    ax.text(x, 0, "RNN", ha="center", va="center", fontsize=11, zorder=3)
+    ax.annotate("", xy=(x, -0.5), xytext=(x, -1.5), arrowprops=dict(arrowstyle="->", color="gray", lw=1.5))
+    ax.text(x, -1.75, f"$x_{t+1}$", ha="center", fontsize=12)
+    ax.annotate("", xy=(x, 1.5), xytext=(x, 0.5), arrowprops=dict(arrowstyle="->", color=NARANJA, lw=1.5))
+    ax.text(x, 1.7, f"$\\hat{{y}}_{t+1}$", ha="center", fontsize=12, color=NARANJA)
+    if t < n - 1:
+        ax.annotate("", xy=(x+1.9, 0), xytext=(x+0.5, 0), arrowprops=dict(arrowstyle="->", color=AZUL, lw=2))
+        ax.text(x+1.2, 0.28, f"$h_{t+1}$", ha="center", fontsize=12, color=AZUL)
+ax.text(-1.4, 0, "$h_0$", ha="center", fontsize=12, color=AZUL)
+ax.annotate("", xy=(-0.5, 0), xytext=(-1.2, 0), arrowprops=dict(arrowstyle="->", color=AZUL, lw=2))
+ax.set_xlim(-2, n * 2.4); ax.set_ylim(-2.2, 2.1); ax.axis("off")
+ax.set_title("La misma celda RNN aplicada en cada paso (desenrollada)")
+plt.tight_layout(); plt.show()
+```
+
+::: {.fragment .small-par}
+Es **una sola** celda (mismos pesos) aplicada repetidamente; el estado $h_t$ es el hilo que transporta la memoria de un paso al siguiente.
+:::
+
+## RNN en PyTorch
+
+```{python}
+#| echo: true
+rnn = nn.RNN(input_size=64, hidden_size=32, batch_first=True)
+
+# Batch de 2 secuencias, cada una de largo 5, con embeddings de dim 64
+x = torch.randn(2, 5, 64)
+
+out, h_final = rnn(x)
+print("out (todos los estados):", out.shape,     "(batch, seq_len, hidden)")
+print("h_final (último estado):", h_final.shape, "(num_layers, batch, hidden)")
+```
+
+::: {.fragment .medium-par}
+Para clasificación de una secuencia completa (p. ej., qué personaje la dijo), se suele usar **el último estado oculto** como representación de toda la frase y pasarlo a una capa lineal de salida.
+:::
+
+## Limitación: vanishing gradient
+
+::: {.incremental .medium-par}
+-   En secuencias largas, los gradientes que se propagan hacia atrás se multiplican muchas veces.
+
+-   Si los factores son $< 1$, el gradiente **desaparece** → las primeras posiciones no se aprenden.
+
+-   Si son $> 1$, **explota** → entrenamiento inestable.
+
+-   Consecuencia: una RNN "vainilla" tiene memoria corta; le cuesta relacionar información separada por muchos tokens.
+:::
+
+::: {.fragment .medium-par}
+Esto motivó el desarrollo de arquitecturas con **gates**: LSTM y GRU.
+:::
+
+# LSTM y GRU
+
+## LSTM: Long Short-Term Memory
+
+::: {.incremental .medium-par}
+-   Extiende la RNN con un **estado de celda** adicional y tres **compuertas** (gates) aprendidas:
+
+    -   **Forget gate**: qué parte del estado anterior olvidar.
+    -   **Input gate**: qué información nueva incorporar.
+    -   **Output gate**: qué parte del estado exponer como salida.
+
+-   Las gates permiten que la red aprenda a **mantener información por muchos pasos** sin degradarla.
+:::
+
+```{python}
+#| echo: false
+#| fig-align: center
+fig, ax = plt.subplots(figsize=(8, 3.9))
+ax.add_patch(FancyBboxPatch((0.5, 0.5), 7, 3, boxstyle="round,pad=0.1",
+                            fc="#F7F7F7", ec="gray", lw=1.5, zorder=1))
+# cell state (arriba) y hidden state (abajo)
+ax.annotate("", xy=(8, 3.1), xytext=(0, 3.1), arrowprops=dict(arrowstyle="->", color="black", lw=2.5))
+ax.text(-0.1, 3.1, "$C_{t-1}$", ha="right", va="center", fontsize=12)
+ax.text(8.1, 3.1, "$C_t$", ha="left", va="center", fontsize=12)
+ax.annotate("", xy=(8, 1.0), xytext=(0, 1.0), arrowprops=dict(arrowstyle="->", color=AZUL, lw=2))
+ax.text(-0.1, 1.0, "$h_{t-1}$", ha="right", va="center", fontsize=12, color=AZUL)
+ax.text(8.1, 1.0, "$h_t$", ha="left", va="center", fontsize=12, color=AZUL)
+ax.annotate("", xy=(1.2, 1.0), xytext=(1.2, -0.3), arrowprops=dict(arrowstyle="->", color="gray", lw=1.5))
+ax.text(1.2, -0.55, "$x_t$", ha="center", fontsize=12)
+for nombre, gx, c in [("forget", 2.0, ROJO), ("input", 3.8, VERDE), ("output", 6.2, AZUL)]:
+    ax.add_patch(Circle((gx, 2.0), 0.42, fc="white", ec=c, lw=2.2, zorder=3))
+    ax.text(gx, 2.0, "$\\sigma$", ha="center", va="center", fontsize=12, color=c, zorder=4)
+    ax.text(gx, 1.35, nombre, ha="center", va="top", fontsize=9, color=c)
+    ax.annotate("", xy=(gx, 3.1), xytext=(gx, 2.42), arrowprops=dict(arrowstyle="->", color=c, lw=1.4))
+ax.text(4, 4.05, "El cell state $C_t$ fluye casi intacto; las gates deciden qué editar",
+        ha="center", fontsize=10)
+ax.set_xlim(-1, 9); ax.set_ylim(-1, 4.4); ax.axis("off")
+plt.tight_layout(); plt.show()
+```
+
+## LSTM en PyTorch
+
+```{python}
+#| echo: true
+lstm = nn.LSTM(input_size=64, hidden_size=32, batch_first=True)
+
+x = torch.randn(2, 5, 64)
+out, (h_n, c_n) = lstm(x)
+
+print("out:", out.shape, "(todos los estados ocultos)")
+print("h_n:", h_n.shape, "(último hidden state)")
+print("c_n:", c_n.shape, "(último cell state)")
+```
+
+::: {.fragment .small-par}
+La API es casi idéntica a `nn.RNN`, pero LSTM mantiene dos estados (hidden + cell). En la práctica, casi siempre preferida a la RNN vanilla.
+:::
+
+## GRU: versión más liviana
+
+::: {.medium-par}
+La **GRU** (Gated Recurrent Unit) simplifica la LSTM: combina forget + input en una sola **update gate** y elimina el cell state separado.
+:::
+
+```{python}
+#| echo: true
+gru = nn.GRU(input_size=64, hidden_size=32, batch_first=True)
+
+out, h_n = gru(torch.randn(2, 5, 64))
+print("out:", out.shape, " h_n:", h_n.shape)
+```
+
+::: {.medium-par}
+| | LSTM | GRU |
+|---|---|---|
+| **Parámetros** | Más (3 gates + cell state) | Menos (2 gates) |
+| **Velocidad** | Más lenta | Más rápida |
+| **Capacidad** | Mayor para secuencias muy largas | Similar en la mayoría de casos prácticos |
+| **Cuándo usar** | Secuencias largas o problemas complejos | Buen default; entrenamiento más rápido |
+:::
+
+## Clasificador de secuencias end-to-end
+
+```{python}
+#| echo: true
+class ClasificadorLSTM(nn.Module):
+    def __init__(self, vocab_size, embed_dim=64, hidden=128, n_clases=4):
+        super().__init__()
+        self.emb = nn.Embedding(vocab_size, embed_dim, padding_idx=0)
+        self.lstm = nn.LSTM(embed_dim, hidden, batch_first=True)
+        self.drop = nn.Dropout(0.3)
+        self.fc = nn.Linear(hidden, n_clases)
+
+    def forward(self, tokens):
+        x = self.emb(tokens)               # (batch, seq, embed_dim)
+        _, (h_n, _) = self.lstm(x)         # h_n: (1, batch, hidden)
+        h = self.drop(h_n.squeeze(0))      # (batch, hidden)
+        return self.fc(h)                  # logits (batch, n_clases)
+
+# Verificamos con datos dummy
+model = ClasificadorLSTM(vocab_size=10_000)
+dummy_tokens = torch.randint(0, 10_000, (4, 12))   # 4 frases de 12 tokens
+print("Salida:", model(dummy_tokens).shape, "(batch=4, n_clases=4)")
+```
+
+## Entrenamiento del LSTM (solo código)
+
+```{python}
+#| echo: true
+#| eval: false
+from torch.utils.data import DataLoader
+
+model = ClasificadorLSTM(vocab_size=VOCAB_SIZE)
+opt = torch.optim.Adam(model.parameters(), lr=1e-3)
+loss_fn = nn.CrossEntropyLoss()
+
+best_val, paciencia, sin_mejora = float("inf"), 3, 0
+for epoch in range(30):
+    model.train()
+    for tokens, y in train_loader:
+        opt.zero_grad()
+        loss = loss_fn(model(tokens), y)
+        loss.backward()
+        opt.step()
+
+    val_loss = evaluar(model, val_loader, loss_fn)
+    if val_loss < best_val:
+        best_val, sin_mejora = val_loss, 0
+        torch.save(model.state_dict(), "best.pt")
+    else:
+        sin_mejora += 1
+        if sin_mejora >= paciencia:
+            print(f"Early stopping en epoch {epoch}")
+            break
+```
+
+::: {.fragment .nota-box}
+Este bloque no se ejecuta en el render — solo muestra el esqueleto de un entrenamiento con **early stopping** y **checkpointing** del mejor modelo.
+:::
+
+# Cierre
+
+## Qué vimos hoy
+
+::: {.incremental .medium-par}
+1.  **La neurona y el MLP**: `nn.Linear` + activación + apilamiento.
+2.  **Entrenamiento**: forward pass, loss, `loss.backward()`, `optimizer.step()`.
+3.  **Overfitting vs. underfitting**: diagnóstico con curvas de train/val.
+4.  **Regularización**: L2 (weight decay), dropout, early stopping, data augmentation.
+5.  **Embeddings**: representaciones densas aprendidas para tokens.
+6.  **RNN / LSTM / GRU**: arquitecturas para procesar secuencias manteniendo estado.
+:::
+
+## Qué queda para las próximas clases
+
+::: {.incremental .medium-par}
+-   **Mecanismos de atención**: permiten a cada posición mirar directamente a cualquier otra.
+-   **Transformers**: arquitectura basada enteramente en atención; base de los LLMs modernos.
+-   **Fine-tuning de modelos pre-entrenados**: aprovechar BERT, RoBERTa, etc. en nuestros problemas.
+-   **Regularización avanzada**: batch normalization, layer normalization.
+:::
+
+::: {.fragment .concepto-box}
+Las ideas de hoy (forward, backprop, embeddings, dropout) siguen siendo la base. Transformers son un cambio de **arquitectura**, no de **principios**.
+:::
+
+#
+
+[<img src="imagenes/logo_portada2.png" width="20%"/>]{.center-justified}
+
+[**Introducción a Deep Learning**]{.big-par .center-justified}
+
+[**Área de Ciencia de Datos**]{.big-par .center-justified}
+
+[**Unidad de Gobierno de Datos**]{.big-par .center-justified}
+
+
+[**Junio 2026**]{.big-par .center-justified}
+
+# Anexo: backprop capa por capa {#anexo-backprop}
+
+## Ajuste de los pesos en capas intermedias {auto-animate=true visibility="hidden"}
+
+::: {.medium-par}
+Recordemos la regla de actualización: $w_{nuevo}=w_{viejo} - \eta\,{\frac{\partial \mathcal{L}}{\partial w}}$.
+
+La pregunta es **cómo obtenemos ${\frac{\partial \mathcal{L}}{\partial w}}$** para los pesos de una capa intermedia. Tomemos una red con dos capas:
+:::
+
+$$x→h_1→h_2→\hat{y}→L$$
+
+::: {.medium-par}
+Donde $h_1$ tiene pesos $w_1$ y $h_2$ tiene pesos $w_2$. Cada capa depende de la anterior, así que aplicamos la **regla de la cadena**.
+:::
+
+## Ajuste de los pesos en capas intermedias {auto-animate=true visibility="hidden"}
+
+$$x→h_1→h_2→\hat{y}→L $$
+
+::: {.medium-par}
+La actualización de cada peso usa su propio gradiente:
+:::
+
+$$w_{1_{new}} = w_{1_{old}} -\eta{\frac{\partial \mathcal{L}}{\partial w_1}} \qquad
+w_{2_{new}} = w_{2_{old}} -\eta{\frac{\partial \mathcal{L}}{\partial w_2}}$$
+
+::: {.medium-par}
+Y ${\frac{\partial \mathcal{L}}{\partial w_2}}$ es una expresión similar, pero **más corta** que ${\frac{\partial \mathcal{L}}{\partial w_1}}$, ya que $w_2$ está más cerca de la salida:
+:::
+
+## Ajuste de los pesos en capas intermedias {auto-animate=true visibility="hidden"}
+
+$x→h_1→h_2→\hat{y}→L$ | $w_{1_{new}} = w_{1_{old}} -\eta{\frac{\partial \mathcal{L}}{\partial w_1}}$ | $w_{2_{new}} = w_{2_{old}} -\eta{\frac{\partial \mathcal{L}}{\partial w_2}}$
+
+$${\frac{\partial \mathcal{L}}{\partial w_1}}=\color{red}{{\frac{\partial \mathcal{L}}{\partial \hat{y}}}*
+{\frac{\partial \hat{y}}{\partial h_2}}} * {\frac{\partial h_2}{\partial h_1}} *
+{\frac{\partial h_1}{\partial w_1}}$$
+
+$${\frac{\partial \mathcal{L}}{\partial w_2}}=\color{red}{{\frac{\partial \mathcal{L}}{\partial \hat{y}}}*
+{\frac{\partial \hat{y}}{\partial h_2}}} * {\frac{\partial h_2}{\partial w_2}}$$
+
+::: {.medium-par}
+La parte en **rojo** se calcula una sola vez y se **reutiliza** para todas las capas anteriores: esa es la eficiencia de backpropagation. $\eta$ es la tasa de aprendizaje.
+:::
