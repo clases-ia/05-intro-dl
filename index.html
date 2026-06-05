@@ -324,7 +324,7 @@
 <div class="medium-par">
 <p>En PyTorch, una capa de neuronas es <code>nn.Linear(in_features, out_features)</code>. Aprende <span class="math inline">\(W\)</span> y <span class="math inline">\(b\)</span>:</p>
 </div>
-<div id="e2bad073" class="cell" data-execution_count="2">
+<div id="95957cb4" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href=""></a>capa <span class="op">=</span> nn.Linear(in_features<span class="op">=</span><span class="dv">3</span>, out_features<span class="op">=</span><span class="dv">1</span>) </span>
 <span id="cb1-2"><a href=""></a></span>
 <span id="cb1-3"><a href=""></a><span class="bu">print</span>(<span class="st">"Pesos (W):"</span>, capa.weight.data)</span>
@@ -373,7 +373,7 @@ Salida: 1.524405598640442</code></pre>
 </section>
 <section id="un-mlp-en-pytorch" class="slide level2">
 <h2>Un MLP en PyTorch</h2>
-<div id="d8e13001" class="cell" data-execution_count="3">
+<div id="72adf7af" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href=""></a>mlp <span class="op">=</span> nn.Sequential(</span>
 <span id="cb3-2"><a href=""></a>    nn.Linear(<span class="dv">5</span>, <span class="dv">6</span>), <span class="co"># Capa 1: 5-&gt;6</span></span>
 <span id="cb3-3"><a href=""></a>    nn.ReLU(),</span>
@@ -417,25 +417,72 @@ Shape salida:  torch.Size([4, 1])</code></pre>
 <p>Aquí en la práctica estamos mostrando la recta sobre una de las 6 variables. El resto la dejamos en 0.</p>
 <p>:::</p>
 </section>
-
-
-
+<section id="un-mlp-en-pytorch-2" class="slide level2" data-visibility="uncounted">
+<h2>Un MLP en PyTorch</h2>
+<p><img data-src="imagenes/mlp_output.png" style="width:75.0%"></p>
+</section>
+<section id="un-mlp-en-pytorch-3" class="slide level2" data-visibility="uncounted">
+<h2>Un MLP en PyTorch</h2>
+<p><img data-src="imagenes/mlp_layer_activations2.png" style="width:95.0%"></p>
+</section>
+<section id="un-mlp-en-pytorch-4" class="slide level2" data-visibility="uncounted">
+<h2>Un MLP en PyTorch</h2>
+<p><img data-src="imagenes/mlp_output2.png" style="width:75.0%"></p>
+</section>
 <section id="subiendo-una-dimensión" class="slide level2">
 <h2>Subiendo una dimensión</h2>
 <p>Ahora veremos un caso real en que queremos aproximar la siguiente función con redes neuronales:</p>
 <p><span class="math display">\[F(x_1,x_2) = 2\log_{2}\left(x_1^2 + x_2^2 + 0.2\right) + 2\]</span> Que se ve así en un plano 3D:</p>
 <p><img data-src="imagenes/relu-2d-base.jpg"></p>
 </section>
-
-
-
-
+<section id="subiendo-una-dimensión-1" class="slide level2" data-visibility="uncounted">
+<h2>Subiendo una dimensión</h2>
+<p>La primera neurona de la primera capa se vería así:</p>
+<p><img data-src="imagenes/relu-2d-0.jpg"></p>
+</section>
+<section id="subiendo-una-dimensión-2" class="slide level2" data-visibility="uncounted">
+<h2>Subiendo una dimensión</h2>
+<p>Todas las neuronas de la capa se combinan:</p>
+<div class="r-stack">
+<div class="fragment fade-out">
+<p><img data-src="imagenes/relu-2d-1.jpg" style="width:85.0%"></p>
+</div>
+<div class="fragment fade-in-then-out">
+<p><img data-src="imagenes/relu-2d-2.jpg"></p>
+</div>
+</div>
+</section>
+<section id="subiendo-una-dimensión-3" class="slide level2" data-visibility="uncounted">
+<h2>Subiendo una dimensión</h2>
+<p>Tenemos una combinación por neurona, que luego se re-combinan:</p>
+<p><img data-src="imagenes/relu-2d-3.jpg"></p>
+</section>
+<section id="subiendo-una-dimensión-4" class="slide level2" data-visibility="uncounted">
+<h2>Subiendo una dimensión</h2>
+<p>Lo que nos permite generar la aproximación final:</p>
+<div class="columns">
+<div class="column">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="imagenes/relu-2d-5.jpg"></p>
+<figcaption>Aproximación</figcaption>
+</figure>
+</div>
+</div><div class="column">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="imagenes/relu-2d-base.jpg"></p>
+<figcaption>Forma original</figcaption>
+</figure>
+</div>
+</div></div>
+</section>
 <section id="funciones-de-activación" class="slide level2">
 <h2>Funciones de activación</h2>
 <div class="medium-par">
 <p>Las no linealidades son lo que permite a la red aprender funciones complejas. Las tres más comunes:</p>
 </div>
-<div id="71ad22b7" class="cell columns column-output-location" data-fig-height="3.5" data-execution_count="4">
+<div id="f058f391" class="cell columns column-output-location" data-fig-height="3.5" data-execution_count="4">
 <div class="column">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href=""></a>z <span class="op">=</span> torch.linspace(<span class="op">-</span><span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">200</span>)</span>
 <span id="cb5-2"><a href=""></a></span>
@@ -506,7 +553,7 @@ Shape salida:  torch.Size([4, 1])</code></pre>
 <p>Para clasificación con <span class="math inline">\(K\)</span> clases, la última capa tiene <span class="math inline">\(K\)</span> neuronas. Softmax convierte esos valores (<em>logits</em>) en probabilidades que suman 1:</p>
 </div>
 <p><span class="math display">\[\text{softmax}(z_i) = \frac{e^{z_i}}{\sum_{j=1}^{K} e^{z_j}}\]</span></p>
-<div id="e1da7e68" class="cell" data-execution_count="5">
+<div id="8d0b2d87" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href=""></a>logits <span class="op">=</span> torch.tensor([<span class="fl">2.0</span>, <span class="fl">1.0</span>, <span class="op">-</span><span class="fl">0.5</span>])</span>
 <span id="cb6-2"><a href=""></a>probs <span class="op">=</span> torch.softmax(logits, dim<span class="op">=</span><span class="dv">0</span>)</span>
 <span id="cb6-3"><a href=""></a><span class="bu">print</span>(<span class="st">"Logits:"</span>, logits.tolist())</span>
@@ -545,7 +592,7 @@ Probs:  [0.69  0.254 0.057]  suma = 1.0000001192092896</code></pre>
 <h2>Forward pass en PyTorch</h2>
 <div class="columns">
 <div class="column" style="width:60%;">
-<div id="d39ff0ed" class="cell" data-execution_count="6">
+<div id="4fcaf099" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href=""></a><span class="kw">class</span> MLPMini(nn.Module):</span>
 <span id="cb8-2"><a href=""></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>):</span>
 <span id="cb8-3"><a href=""></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
@@ -640,7 +687,7 @@ Probabilidades:
 <div class="small-par">
 <p>donde <span class="math inline">\(y_i = 1\)</span> para la clase correcta y 0 para las demás.</p>
 </div>
-<div id="37796db4" class="cell" data-execution_count="7">
+<div id="7e9d2d96" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href=""></a>loss_fn <span class="op">=</span> nn.CrossEntropyLoss()</span>
 <span id="cb10-2"><a href=""></a><span class="co"># Dos ejemplos, 3 clases. Etiquetas: clase 0 y clase 2.</span></span>
 <span id="cb10-3"><a href=""></a>logits <span class="op">=</span> torch.tensor([[<span class="fl">2.0</span>, <span class="fl">0.5</span>, <span class="op">-</span><span class="fl">1.0</span>],    <span class="co"># modelo "acierta" (logit alto para clase 0)</span></span>
@@ -768,7 +815,7 @@ Loss (malas predicciones):  3.6178650856018066</code></pre>
 </section>
 <section id="un-paso-de-entrenamiento-en-pytorch" class="slide level2">
 <h2>Un paso de entrenamiento en PyTorch</h2>
-<div id="850dca0f" class="cell" data-execution_count="8">
+<div id="26107bce" class="cell" data-execution_count="8">
 <div class="sourceCode cell-code" id="annotated-cell-6"><pre class="sourceCode numberSource python code-annotation-code number-lines code-with-copy code-annotated"><code class="sourceCode python"><span id="annotated-cell-6-1"><a href="#annotated-cell-6-1"></a>model <span class="op">=</span> MLPMini()</span>
 <span id="annotated-cell-6-2"><a href="#annotated-cell-6-2"></a>optimizer <span class="op">=</span> torch.optim.SGD(model.parameters(), lr<span class="op">=</span><span class="fl">0.1</span>)</span>
 <span id="annotated-cell-6-3"><a href="#annotated-cell-6-3"></a>loss_fn <span class="op">=</span> nn.CrossEntropyLoss()</span>
@@ -818,7 +865,7 @@ Loss después del paso: 1.0932</code></pre>
 <div class="medium-par">
 <p>Entrenar una red = repetir el paso anterior muchas veces sobre muchos batches:</p>
 </div>
-<div id="81622840" class="cell" data-execution_count="9">
+<div id="2a03506a" class="cell" data-execution_count="9">
 <div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href=""></a><span class="cf">for</span> epoch <span class="kw">in</span> <span class="bu">range</span>(n_epochs):</span>
 <span id="cb14-2"><a href=""></a>    <span class="cf">for</span> x_batch, y_batch <span class="kw">in</span> train_loader:</span>
 <span id="cb14-3"><a href=""></a>        <span class="co"># Forward</span></span>
@@ -890,7 +937,7 @@ Loss después del paso: 1.0932</code></pre>
 </div>
 <div class="columns">
 <div class="column" style="width:70%;">
-<div id="df7a33a3" class="cell" data-execution_count="10">
+<div id="c76e5a5f" class="cell" data-execution_count="10">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -979,7 +1026,7 @@ Loss después del paso: 1.0932</code></pre>
 <li><strong>Overfitting</strong>: el modelo memoriza el entrenamiento pero no generaliza. Bajo error en train, alto en test.</li>
 </ul>
 </div>
-<div id="4f0402dc" class="cell" data-execution_count="11">
+<div id="0af7fd40" class="cell" data-execution_count="11">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -994,7 +1041,7 @@ Loss después del paso: 1.0932</code></pre>
 </section>
 <section id="curvas-de-entrenamiento-diagnóstico" class="slide level2">
 <h2>Curvas de entrenamiento: diagnóstico</h2>
-<div id="6238eb93" class="cell" data-fig-height="3.5" data-execution_count="12">
+<div id="f7fb017b" class="cell" data-fig-height="3.5" data-execution_count="12">
 <div class="cell-output cell-output-display">
 <div>
 <figure>
@@ -1025,7 +1072,7 @@ Loss después del paso: 1.0932</code></pre>
 <div class="medium-par">
 <p>Si observamos que la val loss empieza a subir, podemos <strong>detener el entrenamiento</strong> en el epoch donde estaba más baja, y quedarnos con esos pesos. Se llama <em>early stopping</em>.</p>
 </div>
-<div id="f37867ca" class="cell" data-fig-height="3.2" data-execution_count="13">
+<div id="051e89e4" class="cell" data-fig-height="3.2" data-execution_count="13">
 <div class="cell-output cell-output-display">
 <div>
 <figure>
@@ -1065,7 +1112,7 @@ Loss después del paso: 1.0932</code></pre>
 <div class="medium-par">
 <p>Así, el optimizador prefiere soluciones con pesos pequeños, que tienden a ser más suaves.</p>
 </div>
-<div id="0474a2c8" class="cell" data-execution_count="14">
+<div id="ab7660ae" class="cell" data-execution_count="14">
 <div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href=""></a><span class="co"># En PyTorch se pasa como weight_decay al optimizador</span></span>
 <span id="cb15-2"><a href=""></a>optimizer <span class="op">=</span> torch.optim.Adam(</span>
 <span id="cb15-3"><a href=""></a>    model.parameters(),</span>
@@ -1107,7 +1154,7 @@ Loss después del paso: 1.0932</code></pre>
 <li class="fragment"><p>Es como entrenar un <strong>ensemble</strong> de muchas redes pequeñas distintas, todas con pesos compartidos.</p></li>
 </ul>
 </div>
-<div id="12d287ed" class="cell" data-execution_count="15">
+<div id="192ffdb1" class="cell" data-execution_count="15">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1122,7 +1169,7 @@ Loss después del paso: 1.0932</code></pre>
 </section>
 <section id="dropout-en-pytorch" class="slide level2">
 <h2>Dropout en PyTorch</h2>
-<div id="3df7bcda" class="cell" data-execution_count="16">
+<div id="57801c85" class="cell" data-execution_count="16">
 <div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href=""></a>model <span class="op">=</span> nn.Sequential(</span>
 <span id="cb16-2"><a href=""></a>    nn.Linear(<span class="dv">100</span>, <span class="dv">64</span>),</span>
 <span id="cb16-3"><a href=""></a>    nn.ReLU(),</span>
@@ -1159,7 +1206,7 @@ Loss después del paso: 1.0932</code></pre>
 <div class="medium-par">
 <p>Retomamos el dataset de la clase anterior: diálogos de Homero, Marge, Bart y Lisa. Objetivo: clasificar al personaje a partir del texto.</p>
 </div>
-<div id="b991591b" class="cell" data-execution_count="17">
+<div id="8c8fd113" class="cell" data-execution_count="17">
 <div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href=""></a><span class="co"># client = Minio(</span></span>
 <span id="cb18-2"><a href=""></a><span class="co">#     endpoint="api-minio.ine.gob.cl",</span></span>
 <span id="cb18-3"><a href=""></a><span class="co">#     access_key=os.getenv("MINIO_ACCESS_KEY"),</span></span>
@@ -1193,7 +1240,7 @@ Name: count, dtype: int64</code></pre>
 <div class="medium-par">
 <p>Como puente con la clase anterior, empezamos usando <strong>BoW</strong> como entrada a un MLP. El MLP aprende una transformación no lineal sobre ese vector.</p>
 </div>
-<div id="6c38570e" class="cell" data-execution_count="18">
+<div id="65c9af95" class="cell" data-execution_count="18">
 <div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href=""></a><span class="im">from</span> sklearn.feature_extraction.text <span class="im">import</span> CountVectorizer</span>
 <span id="cb20-2"><a href=""></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
 <span id="cb20-3"><a href=""></a></span>
@@ -1211,7 +1258,7 @@ Name: count, dtype: int64</code></pre>
 </section>
 <section id="definición-del-modelo" class="slide level2">
 <h2>Definición del modelo</h2>
-<div id="1905cc0f" class="cell" data-execution_count="19">
+<div id="f8859b36" class="cell" data-execution_count="19">
 <div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href=""></a><span class="kw">class</span> ClasificadorSimpsons(nn.Module):</span>
 <span id="cb21-2"><a href=""></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, vocab_size, hidden<span class="op">=</span><span class="dv">128</span>, n_clases<span class="op">=</span><span class="dv">4</span>, p_drop<span class="op">=</span><span class="fl">0.3</span>):</span>
 <span id="cb21-3"><a href=""></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
@@ -1239,7 +1286,7 @@ Name: count, dtype: int64</code></pre>
 </section>
 <section id="loop-de-entrenamiento" class="slide level2">
 <h2>Loop de entrenamiento</h2>
-<div id="22280179" class="cell" data-execution_count="20">
+<div id="c7f5e275" class="cell" data-execution_count="20">
 <div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href=""></a><span class="im">from</span> torch.utils.data <span class="im">import</span> DataLoader, TensorDataset</span>
 <span id="cb23-2"><a href=""></a></span>
 <span id="cb23-3"><a href=""></a>train_ds <span class="op">=</span> TensorDataset(torch.from_numpy(X_tr), torch.from_numpy(y_tr).<span class="bu">long</span>())</span>
@@ -1456,9 +1503,42 @@ Name: count, dtype: int64</code></pre>
 <h1>Anexo: backprop capa por capa</h1>
 
 </section>
-
-
+<section id="ajuste-de-los-pesos-en-capas-intermedias" class="slide level2" data-auto-animate="true" data-visibility="uncounted">
+<h2 data-id="quarto-animate-title">Ajuste de los pesos en capas intermedias</h2>
+<div class="medium-par">
+<p>Recordemos la regla de actualización: <span class="math inline">\(w_{nuevo}=w_{viejo} - \eta\,{\frac{\partial \mathcal{L}}{\partial w}}\)</span>.</p>
+<p>La pregunta es <strong>cómo obtenemos <span class="math inline">\({\frac{\partial \mathcal{L}}{\partial w}}\)</span></strong> para los pesos de una capa intermedia. Tomemos una red con dos capas:</p>
+</div>
+<p><span class="math display">\[x→h_1→h_2→\hat{y}→L\]</span></p>
+<div class="medium-par">
+<p>Donde <span class="math inline">\(h_1\)</span> tiene pesos <span class="math inline">\(w_1\)</span> y <span class="math inline">\(h_2\)</span> tiene pesos <span class="math inline">\(w_2\)</span>. Cada capa depende de la anterior, así que aplicamos la <strong>regla de la cadena</strong>.</p>
+</div>
 </section>
+<section id="ajuste-de-los-pesos-en-capas-intermedias-1" class="slide level2" data-auto-animate="true" data-visibility="uncounted">
+<h2 data-id="quarto-animate-title">Ajuste de los pesos en capas intermedias</h2>
+<p><span class="math display">\[x→h_1→h_2→\hat{y}→L \]</span></p>
+<div class="medium-par">
+<p>La actualización de cada peso usa su propio gradiente:</p>
+</div>
+<p><span class="math display">\[w_{1_{new}} = w_{1_{old}} -\eta{\frac{\partial \mathcal{L}}{\partial w_1}} \qquad
+w_{2_{new}} = w_{2_{old}} -\eta{\frac{\partial \mathcal{L}}{\partial w_2}}\]</span></p>
+<div class="medium-par">
+<p>Y <span class="math inline">\({\frac{\partial \mathcal{L}}{\partial w_2}}\)</span> es una expresión similar, pero <strong>más corta</strong> que <span class="math inline">\({\frac{\partial \mathcal{L}}{\partial w_1}}\)</span>, ya que <span class="math inline">\(w_2\)</span> está más cerca de la salida:</p>
+</div>
+</section>
+<section id="ajuste-de-los-pesos-en-capas-intermedias-2" class="slide level2" data-auto-animate="true" data-visibility="uncounted">
+<h2 data-id="quarto-animate-title">Ajuste de los pesos en capas intermedias</h2>
+<p><span class="math inline">\(x→h_1→h_2→\hat{y}→L\)</span> | <span class="math inline">\(w_{1_{new}} = w_{1_{old}} -\eta{\frac{\partial \mathcal{L}}{\partial w_1}}\)</span> | <span class="math inline">\(w_{2_{new}} = w_{2_{old}} -\eta{\frac{\partial \mathcal{L}}{\partial w_2}}\)</span></p>
+<p><span class="math display">\[{\frac{\partial \mathcal{L}}{\partial w_1}}=\color{red}{{\frac{\partial \mathcal{L}}{\partial \hat{y}}}*
+{\frac{\partial \hat{y}}{\partial h_2}}} * {\frac{\partial h_2}{\partial h_1}} *
+{\frac{\partial h_1}{\partial w_1}}\]</span></p>
+<p><span class="math display">\[{\frac{\partial \mathcal{L}}{\partial w_2}}=\color{red}{{\frac{\partial \mathcal{L}}{\partial \hat{y}}}*
+{\frac{\partial \hat{y}}{\partial h_2}}} * {\frac{\partial h_2}{\partial w_2}}\]</span></p>
+<div class="medium-par">
+<p>La parte en <strong>rojo</strong> se calcula una sola vez y se <strong>reutiliza</strong> para todas las capas anteriores: esa es la eficiencia de backpropagation. <span class="math inline">\(\eta\)</span> es la tasa de aprendizaje.</p>
+</div>
+
+</section></section>
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <p><img src="imagenes/logo_portada2.png" class="slide-logo"></p>
