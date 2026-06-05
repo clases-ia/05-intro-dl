@@ -19,15 +19,20 @@ code-annotations: hover
 #| output: false
 import numpy as np
 import pandas as pd
+import io
 import matplotlib
 import matplotlib.pyplot as plt
 import warnings
 warnings.filterwarnings('ignore')
-
+from minio import Minio
+import os
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from matplotlib.patches import Circle, FancyBboxPatch
+from dotenv import load_dotenv
+
+load_dotenv()
 
 torch.manual_seed(42)
 np.random.seed(42)
@@ -77,7 +82,7 @@ El objetivo de esta clase es construir una **intuición sólida sobre redes neur
 ::: {.incremental .medium-par}
 En la clase anterior trabajamos con BoW y TF-IDF. Esos enfoques tienen limitaciones importantes:
 
--   **Pierden el orden** de las palabras: *"no es bueno"* y *"es no bueno"* tienen el mismo vector.
+-   **Pierden el orden** de las palabras: *"él no es inteligente, es pillo"* y *"él no es pillo, es inteligente"* tienen el mismo vector.
 
 -   **No capturan semántica**: *perro* y *canino* son tan distintos como *perro* y *lavadora*.
 
@@ -276,6 +281,11 @@ es introducir no linealidades para capturar relaciones más complejas en los dat
 ## Un MLP en PyTorch
 
 ![](imagenes/mlp_layer_activations.png){width=95%}
+::: notes
+
+Aquí en la práctica estamos mostrando la recta sobre una de las 6 variables. El resto la dejamos en 0.
+
+:::
 
 ## Un MLP en PyTorch
 
@@ -289,6 +299,75 @@ es introducir no linealidades para capturar relaciones más complejas en los dat
 ## Un MLP en PyTorch
 
 ![](imagenes/mlp_output2.png){width=75%}
+
+
+## Subiendo una dimensión
+
+Ahora veremos un caso real en que queremos aproximar la siguiente función con redes neuronales:
+
+$$F(x_1,x_2) = 2\log_{2}\left(x_1^2 + x_2^2 + 0.2\right) + 2$$
+Que se ve así en un plano 3D:
+
+![](imagenes/relu-2d-base.jpg)
+
+
+## Subiendo una dimensión
+
+
+La primera neurona de la primera capa se vería así:
+
+![](imagenes/relu-2d-0.jpg)
+
+## Subiendo una dimensión
+
+
+Todas las neuronas de la capa se combinan:
+
+
+:::: r-stack
+
+::: {.fragment .fade-out}
+![](imagenes/relu-2d-1.jpg){width=85%}
+:::
+
+::: {.fragment .fade-in-then-out}
+
+![](imagenes/relu-2d-2.jpg)
+
+:::
+
+::::
+
+## Subiendo una dimensión
+
+
+Tenemos una combinación por neurona, que luego se re-combinan:
+
+![](imagenes/relu-2d-3.jpg)
+
+## Subiendo una dimensión
+
+
+Lo que nos permite generar la aproximación final:
+
+:::: columns
+
+::: column
+
+![Aproximación](imagenes/relu-2d-5.jpg)
+
+:::
+
+::: column
+
+![Forma original](imagenes/relu-2d-base.jpg)
+
+:::
+
+
+
+::::
+
 
 
 ## Funciones de activación
@@ -975,11 +1054,11 @@ def _draw(ax, apagadas, titulo):
         if off:
             for s in (1, -1):
                 ax.plot([xx-0.14, xx+0.14], [yy-0.14*s, yy+0.14*s], color=ROJO, lw=1.6, zorder=3)
-    ax.set_title(titulo, fontsize=11)
+    ax.set_title(titulo, fontsize=9)
     ax.set_xlim(-0.5, 6.5); ax.set_ylim(-3, 3); ax.axis("off"); ax.set_aspect("equal")
 
 ocultas = [(li, ni) for li in (1, 2) for ni in range(capas[li])]
-fig, axes = plt.subplots(1, 2, figsize=(10, 3.6))
+fig, axes = plt.subplots(1, 2, figsize=(5, 3.6))
 for ax, seed in zip(axes, (1, 2)):
     apagadas = set(map(tuple, np.random.default_rng(seed).permutation(ocultas)[:3].tolist()))
     _draw(ax, apagadas, f"Forward (batch {seed}): ~30% apagadas")
@@ -1026,17 +1105,20 @@ Retomamos el dataset de la clase anterior: diálogos de Homero, Marge, Bart y Li
 
 ```{python}
 #| echo: true
-client = Minio(
-    endpoint="api-minio.ine.gob.cl",
-    access_key=os.getenv("MINIO_ACCESS_KEY"),
-    secret_key=os.getenv("MINIO_SECRET_KEY"),
-    secure=True,
-)
-client._region_map["desarrollo"] = "us-east-1"
-response = client.get_object("desarrollo",
-  "ooee/clases_ia/datos/data_simpsons.parquet")
-content = response.read()
-data = pd.read_parquet(io.BytesIO(content))
+
+
+# client = Minio(
+#     endpoint="api-minio.ine.gob.cl",
+#     access_key=os.getenv("MINIO_ACCESS_KEY"),
+#     secret_key=os.getenv("MINIO_SECRET_KEY"),
+#     secure=True,
+# )
+# client._region_map["desarrollo"] = "us-east-1"
+# response = client.get_object("desarrollo",
+#   "ooee/clases_ia/datos/data_simpsons.parquet")
+# content = response.read()
+# data = pd.read_parquet(io.BytesIO(content))
+data = pd.read_parquet('data/data_simpsons.parquet')
 data = data.dropna(subset=["spoken_words"])
 data = data[data["spoken_words"].str.strip().astype(bool)].copy()
 
@@ -1343,289 +1425,6 @@ que actualizar entre experimento y experimento)
 Ahora, intenten usar `ciuo.parquet` para entrenar un modelo MLP, similar a como
 vimos en esta clase.
 
-# Arquitecturas para secuencias
-
-## El problema del orden
-
-::: {.incremental .medium-par}
--   BoW y TF-IDF tratan al texto como una **bolsa sin orden**.
--   Pero el orden importa: *"ella no es feliz"* ≠ *"no, ella es feliz"*.
--   Un MLP clásico recibe un vector de tamaño fijo; no puede procesar secuencias de largo variable de manera natural.
-:::
-
-::: {.fragment .concepto-box}
-**Idea**: procesar el texto **token por token**, manteniendo un **estado interno** que acumule información de lo visto hasta ahora.
-:::
-
-## Del one-hot a embeddings densos
-
-::: {.incremental .medium-par}
--   Representar cada palabra como un vector one-hot de tamaño *vocab* es ineficiente y pierde relaciones entre palabras.
-
--   Los **embeddings** son vectores densos de baja dimensión (50–300) que se aprenden junto con la red.
-
--   Palabras con usos similares terminan con vectores cercanos en ese espacio.
-:::
-
-```{python}
-#| echo: false
-#| fig-align: center
-rng = np.random.default_rng(3)
-grupos = [(["rey", "reina", "príncipe", "princesa"], (-3, 2), AZUL),
-          (["perro", "gato", "caballo", "vaca"], (3, 2), NARANJA),
-          (["lunes", "martes", "miércoles", "jueves"], (0, -3), VERDE)]
-
-fig, ax = plt.subplots(figsize=(6.5, 4.0))
-for palabras, (cx, cy), c in grupos:
-    pts = np.array([cx, cy]) + rng.normal(0, 0.7, (len(palabras), 2))
-    ax.scatter(pts[:, 0], pts[:, 1], color=c, s=60, zorder=3, edgecolor="white")
-    for (px, py), w in zip(pts, palabras):
-        ax.annotate(w, (px, py), fontsize=10, xytext=(4, 4), textcoords="offset points")
-ax.set_title("Embeddings: palabras de uso similar quedan cerca")
-ax.set_xlabel("dim 1"); ax.set_ylabel("dim 2"); ax.set_xticks([]); ax.set_yticks([])
-plt.tight_layout(); plt.show()
-```
-
-::: {.fragment .small-par}
-Es una proyección 2D (t-SNE / UMAP) de un espacio de 50–300 dimensiones: la red **aprende** esta geometría sola, sin que le digamos qué palabras se parecen.
-:::
-
-## Embeddings en PyTorch
-
-```{python}
-#| echo: true
-vocab_size = 10_000
-embed_dim = 64
-emb = nn.Embedding(vocab_size, embed_dim)
-
-# Un batch de 3 secuencias, cada una con 5 tokens (índices de palabras)
-tokens = torch.randint(0, vocab_size, (3, 5))
-vectores = emb(tokens)
-
-print("Shape tokens:   ", tokens.shape,    "(batch=3, seq_len=5)")
-print("Shape vectores: ", vectores.shape, "(batch=3, seq_len=5, embed_dim=64)")
-```
-
-::: {.fragment .small-par}
-También se pueden usar embeddings **pre-entrenados** (word2vec, GloVe, fastText) y congelarlos o afinarlos durante el entrenamiento.
-:::
-
-# RNN
-
-## Redes recurrentes: la idea
-
-::: {.medium-par}
-Una **RNN** procesa la secuencia token a token, manteniendo un **estado oculto** $h_t$ que se actualiza en cada paso:
-:::
-
-$$h_t = f(W_h \, h_{t-1} + W_x \, x_t + b)$$
-
-::: {.medium-par}
-donde $x_t$ es el embedding del token en la posición $t$, y $h_{t-1}$ es el estado tras procesar los tokens anteriores.
-:::
-
-```{python}
-#| echo: false
-#| fig-align: center
-n = 4
-fig, ax = plt.subplots(figsize=(9, 3.0))
-for t in range(n):
-    x = t * 2.4
-    ax.add_patch(FancyBboxPatch((x-0.5, -0.5), 1.0, 1.0, boxstyle="round,pad=0.05",
-                                fc="#E6F2F8", ec=AZUL, lw=1.8, zorder=2))
-    ax.text(x, 0, "RNN", ha="center", va="center", fontsize=11, zorder=3)
-    ax.annotate("", xy=(x, -0.5), xytext=(x, -1.5), arrowprops=dict(arrowstyle="->", color="gray", lw=1.5))
-    ax.text(x, -1.75, f"$x_{t+1}$", ha="center", fontsize=12)
-    ax.annotate("", xy=(x, 1.5), xytext=(x, 0.5), arrowprops=dict(arrowstyle="->", color=NARANJA, lw=1.5))
-    ax.text(x, 1.7, f"$\\hat{{y}}_{t+1}$", ha="center", fontsize=12, color=NARANJA)
-    if t < n - 1:
-        ax.annotate("", xy=(x+1.9, 0), xytext=(x+0.5, 0), arrowprops=dict(arrowstyle="->", color=AZUL, lw=2))
-        ax.text(x+1.2, 0.28, f"$h_{t+1}$", ha="center", fontsize=12, color=AZUL)
-ax.text(-1.4, 0, "$h_0$", ha="center", fontsize=12, color=AZUL)
-ax.annotate("", xy=(-0.5, 0), xytext=(-1.2, 0), arrowprops=dict(arrowstyle="->", color=AZUL, lw=2))
-ax.set_xlim(-2, n * 2.4); ax.set_ylim(-2.2, 2.1); ax.axis("off")
-ax.set_title("La misma celda RNN aplicada en cada paso (desenrollada)")
-plt.tight_layout(); plt.show()
-```
-
-::: {.fragment .small-par}
-Es **una sola** celda (mismos pesos) aplicada repetidamente; el estado $h_t$ es el hilo que transporta la memoria de un paso al siguiente.
-:::
-
-## RNN en PyTorch
-
-```{python}
-#| echo: true
-rnn = nn.RNN(input_size=64, hidden_size=32, batch_first=True)
-
-# Batch de 2 secuencias, cada una de largo 5, con embeddings de dim 64
-x = torch.randn(2, 5, 64)
-
-out, h_final = rnn(x)
-print("out (todos los estados):", out.shape,     "(batch, seq_len, hidden)")
-print("h_final (último estado):", h_final.shape, "(num_layers, batch, hidden)")
-```
-
-::: {.fragment .medium-par}
-Para clasificación de una secuencia completa (p. ej., qué personaje la dijo), se suele usar **el último estado oculto** como representación de toda la frase y pasarlo a una capa lineal de salida.
-:::
-
-## Limitación: vanishing gradient
-
-::: {.incremental .medium-par}
--   En secuencias largas, los gradientes que se propagan hacia atrás se multiplican muchas veces.
-
--   Si los factores son $< 1$, el gradiente **desaparece** → las primeras posiciones no se aprenden.
-
--   Si son $> 1$, **explota** → entrenamiento inestable.
-
--   Consecuencia: una RNN "vainilla" tiene memoria corta; le cuesta relacionar información separada por muchos tokens.
-:::
-
-::: {.fragment .medium-par}
-Esto motivó el desarrollo de arquitecturas con **gates**: LSTM y GRU.
-:::
-
-# LSTM y GRU
-
-## LSTM: Long Short-Term Memory
-
-::: {.incremental .medium-par}
--   Extiende la RNN con un **estado de celda** adicional y tres **compuertas** (gates) aprendidas:
-
-    -   **Forget gate**: qué parte del estado anterior olvidar.
-    -   **Input gate**: qué información nueva incorporar.
-    -   **Output gate**: qué parte del estado exponer como salida.
-
--   Las gates permiten que la red aprenda a **mantener información por muchos pasos** sin degradarla.
-:::
-
-```{python}
-#| echo: false
-#| fig-align: center
-fig, ax = plt.subplots(figsize=(8, 3.9))
-ax.add_patch(FancyBboxPatch((0.5, 0.5), 7, 3, boxstyle="round,pad=0.1",
-                            fc="#F7F7F7", ec="gray", lw=1.5, zorder=1))
-# cell state (arriba) y hidden state (abajo)
-ax.annotate("", xy=(8, 3.1), xytext=(0, 3.1), arrowprops=dict(arrowstyle="->", color="black", lw=2.5))
-ax.text(-0.1, 3.1, "$C_{t-1}$", ha="right", va="center", fontsize=12)
-ax.text(8.1, 3.1, "$C_t$", ha="left", va="center", fontsize=12)
-ax.annotate("", xy=(8, 1.0), xytext=(0, 1.0), arrowprops=dict(arrowstyle="->", color=AZUL, lw=2))
-ax.text(-0.1, 1.0, "$h_{t-1}$", ha="right", va="center", fontsize=12, color=AZUL)
-ax.text(8.1, 1.0, "$h_t$", ha="left", va="center", fontsize=12, color=AZUL)
-ax.annotate("", xy=(1.2, 1.0), xytext=(1.2, -0.3), arrowprops=dict(arrowstyle="->", color="gray", lw=1.5))
-ax.text(1.2, -0.55, "$x_t$", ha="center", fontsize=12)
-for nombre, gx, c in [("forget", 2.0, ROJO), ("input", 3.8, VERDE), ("output", 6.2, AZUL)]:
-    ax.add_patch(Circle((gx, 2.0), 0.42, fc="white", ec=c, lw=2.2, zorder=3))
-    ax.text(gx, 2.0, "$\\sigma$", ha="center", va="center", fontsize=12, color=c, zorder=4)
-    ax.text(gx, 1.35, nombre, ha="center", va="top", fontsize=9, color=c)
-    ax.annotate("", xy=(gx, 3.1), xytext=(gx, 2.42), arrowprops=dict(arrowstyle="->", color=c, lw=1.4))
-ax.text(4, 4.05, "El cell state $C_t$ fluye casi intacto; las gates deciden qué editar",
-        ha="center", fontsize=10)
-ax.set_xlim(-1, 9); ax.set_ylim(-1, 4.4); ax.axis("off")
-plt.tight_layout(); plt.show()
-```
-
-## LSTM en PyTorch
-
-```{python}
-#| echo: true
-lstm = nn.LSTM(input_size=64, hidden_size=32, batch_first=True)
-
-x = torch.randn(2, 5, 64)
-out, (h_n, c_n) = lstm(x)
-
-print("out:", out.shape, "(todos los estados ocultos)")
-print("h_n:", h_n.shape, "(último hidden state)")
-print("c_n:", c_n.shape, "(último cell state)")
-```
-
-::: {.fragment .small-par}
-La API es casi idéntica a `nn.RNN`, pero LSTM mantiene dos estados (hidden + cell). En la práctica, casi siempre preferida a la RNN vanilla.
-:::
-
-## GRU: versión más liviana
-
-::: {.medium-par}
-La **GRU** (Gated Recurrent Unit) simplifica la LSTM: combina forget + input en una sola **update gate** y elimina el cell state separado.
-:::
-
-```{python}
-#| echo: true
-gru = nn.GRU(input_size=64, hidden_size=32, batch_first=True)
-
-out, h_n = gru(torch.randn(2, 5, 64))
-print("out:", out.shape, " h_n:", h_n.shape)
-```
-
-::: {.medium-par}
-| | LSTM | GRU |
-|---|---|---|
-| **Parámetros** | Más (3 gates + cell state) | Menos (2 gates) |
-| **Velocidad** | Más lenta | Más rápida |
-| **Capacidad** | Mayor para secuencias muy largas | Similar en la mayoría de casos prácticos |
-| **Cuándo usar** | Secuencias largas o problemas complejos | Buen default; entrenamiento más rápido |
-:::
-
-## Clasificador de secuencias end-to-end
-
-```{python}
-#| echo: true
-class ClasificadorLSTM(nn.Module):
-    def __init__(self, vocab_size, embed_dim=64, hidden=128, n_clases=4):
-        super().__init__()
-        self.emb = nn.Embedding(vocab_size, embed_dim, padding_idx=0)
-        self.lstm = nn.LSTM(embed_dim, hidden, batch_first=True)
-        self.drop = nn.Dropout(0.3)
-        self.fc = nn.Linear(hidden, n_clases)
-
-    def forward(self, tokens):
-        x = self.emb(tokens)               # (batch, seq, embed_dim)
-        _, (h_n, _) = self.lstm(x)         # h_n: (1, batch, hidden)
-        h = self.drop(h_n.squeeze(0))      # (batch, hidden)
-        return self.fc(h)                  # logits (batch, n_clases)
-
-# Verificamos con datos dummy
-model = ClasificadorLSTM(vocab_size=10_000)
-dummy_tokens = torch.randint(0, 10_000, (4, 12))   # 4 frases de 12 tokens
-print("Salida:", model(dummy_tokens).shape, "(batch=4, n_clases=4)")
-```
-
-## Entrenamiento del LSTM (solo código)
-
-```{python}
-#| echo: true
-#| eval: false
-from torch.utils.data import DataLoader
-
-model = ClasificadorLSTM(vocab_size=VOCAB_SIZE)
-opt = torch.optim.Adam(model.parameters(), lr=1e-3)
-loss_fn = nn.CrossEntropyLoss()
-
-best_val, paciencia, sin_mejora = float("inf"), 3, 0
-for epoch in range(30):
-    model.train()
-    for tokens, y in train_loader:
-        opt.zero_grad()
-        loss = loss_fn(model(tokens), y)
-        loss.backward()
-        opt.step()
-
-    val_loss = evaluar(model, val_loader, loss_fn)
-    if val_loss < best_val:
-        best_val, sin_mejora = val_loss, 0
-        torch.save(model.state_dict(), "best.pt")
-    else:
-        sin_mejora += 1
-        if sin_mejora >= paciencia:
-            print(f"Early stopping en epoch {epoch}")
-            break
-```
-
-::: {.fragment .nota-box}
-Este bloque no se ejecuta en el render — solo muestra el esqueleto de un entrenamiento con **early stopping** y **checkpointing** del mejor modelo.
-:::
-
 # Cierre
 
 ## Qué vimos hoy
@@ -1635,21 +1434,21 @@ Este bloque no se ejecuta en el render — solo muestra el esqueleto de un entre
 2.  **Entrenamiento**: forward pass, loss, `loss.backward()`, `optimizer.step()`.
 3.  **Overfitting vs. underfitting**: diagnóstico con curvas de train/val.
 4.  **Regularización**: L2 (weight decay), dropout, early stopping, data augmentation.
-5.  **Embeddings**: representaciones densas aprendidas para tokens.
-6.  **RNN / LSTM / GRU**: arquitecturas para procesar secuencias manteniendo estado.
+
 :::
 
-## Qué queda para las próximas clases
+## Qué queda para la próxima clase
 
 ::: {.incremental .medium-par}
--   **Mecanismos de atención**: permiten a cada posición mirar directamente a cualquier otra.
+-   **Embeddings**: Representaciones complejas de texto
+-   **GRU/LSTM**: redes neuronales específicas para secuencias.
 -   **Transformers**: arquitectura basada enteramente en atención; base de los LLMs modernos.
 -   **Fine-tuning de modelos pre-entrenados**: aprovechar BERT, RoBERTa, etc. en nuestros problemas.
--   **Regularización avanzada**: batch normalization, layer normalization.
+
 :::
 
 ::: {.fragment .concepto-box}
-Las ideas de hoy (forward, backprop, embeddings, dropout) siguen siendo la base. Transformers son un cambio de **arquitectura**, no de **principios**.
+Las ideas de hoy (forward, backprop, embeddings, dropout) siguen siendo la base. LSTM, GRU, Transformers son un cambio de **arquitectura**, no de **principios**.
 :::
 
 #

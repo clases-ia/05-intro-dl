@@ -228,7 +228,7 @@
 <div class="medium-par">
 <p>En la clase anterior trabajamos con BoW y TF-IDF. Esos enfoques tienen limitaciones importantes:</p>
 <ul>
-<li class="fragment"><p><strong>Pierden el orden</strong> de las palabras: <em>“no es bueno”</em> y <em>“es no bueno”</em> tienen el mismo vector.</p></li>
+<li class="fragment"><p><strong>Pierden el orden</strong> de las palabras: <em>“él no es inteligente, es pillo”</em> y <em>“él no es pillo, es inteligente”</em> tienen el mismo vector.</p></li>
 <li class="fragment"><p><strong>No capturan semántica</strong>: <em>perro</em> y <em>canino</em> son tan distintos como <em>perro</em> y <em>lavadora</em>.</p></li>
 <li class="fragment"><p><strong>Requieren <em>feature engineering</em> manual</strong>: <em>stopwords</em>, <em>stemming</em>, n-gramas, min_df… todas decisiones manuales.</p></li>
 <li class="fragment"><p><strong>Son esparsos y de alta dimensión</strong>: miles de columnas, donde casi todas son cero.</p></li>
@@ -324,7 +324,7 @@
 <div class="medium-par">
 <p>En PyTorch, una capa de neuronas es <code>nn.Linear(in_features, out_features)</code>. Aprende <span class="math inline">\(W\)</span> y <span class="math inline">\(b\)</span>:</p>
 </div>
-<div id="14dd55d5" class="cell" data-execution_count="2">
+<div id="8ac0eea5" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href=""></a>capa <span class="op">=</span> nn.Linear(in_features<span class="op">=</span><span class="dv">3</span>, out_features<span class="op">=</span><span class="dv">1</span>) </span>
 <span id="cb1-2"><a href=""></a></span>
 <span id="cb1-3"><a href=""></a><span class="bu">print</span>(<span class="st">"Pesos (W):"</span>, capa.weight.data)</span>
@@ -373,7 +373,7 @@ Salida: 1.524405598640442</code></pre>
 </section>
 <section id="un-mlp-en-pytorch" class="slide level2">
 <h2>Un MLP en PyTorch</h2>
-<div id="af2b07c2" class="cell" data-execution_count="3">
+<div id="0d33e6d7" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href=""></a>mlp <span class="op">=</span> nn.Sequential(</span>
 <span id="cb3-2"><a href=""></a>    nn.Linear(<span class="dv">5</span>, <span class="dv">6</span>), <span class="co"># Capa 1: 5-&gt;6</span></span>
 <span id="cb3-3"><a href=""></a>    nn.ReLU(),</span>
@@ -413,7 +413,9 @@ Shape salida:  torch.Size([4, 1])</code></pre>
 </section>
 <section id="un-mlp-en-pytorch-1" class="slide level2">
 <h2>Un MLP en PyTorch</h2>
-<p><img data-src="imagenes/mlp_layer_activations.png" style="width:95.0%"></p>
+<p><img data-src="imagenes/mlp_layer_activations.png" style="width:95.0%"> ::: notes</p>
+<p>Aquí en la práctica estamos mostrando la recta sobre una de las 6 variables. El resto la dejamos en 0.</p>
+<p>:::</p>
 </section>
 <section id="un-mlp-en-pytorch-2" class="slide level2">
 <h2>Un MLP en PyTorch</h2>
@@ -427,12 +429,60 @@ Shape salida:  torch.Size([4, 1])</code></pre>
 <h2>Un MLP en PyTorch</h2>
 <p><img data-src="imagenes/mlp_output2.png" style="width:75.0%"></p>
 </section>
+<section id="subiendo-una-dimensión" class="slide level2">
+<h2>Subiendo una dimensión</h2>
+<p>Ahora veremos un caso real en que queremos aproximar la siguiente función con redes neuronales:</p>
+<p><span class="math display">\[F(x_1,x_2) = 2\log_{2}\left(x_1^2 + x_2^2 + 0.2\right) + 2\]</span> Que se ve así en un plano 3D:</p>
+<p><img data-src="imagenes/relu-2d-base.jpg"></p>
+</section>
+<section id="subiendo-una-dimensión-1" class="slide level2">
+<h2>Subiendo una dimensión</h2>
+<p>La primera neurona de la primera capa se vería así:</p>
+<p><img data-src="imagenes/relu-2d-0.jpg"></p>
+</section>
+<section id="subiendo-una-dimensión-2" class="slide level2">
+<h2>Subiendo una dimensión</h2>
+<p>Todas las neuronas de la capa se combinan:</p>
+<div class="r-stack">
+<div class="fragment fade-out">
+<p><img data-src="imagenes/relu-2d-1.jpg" style="width:85.0%"></p>
+</div>
+<div class="fragment fade-in-then-out">
+<p><img data-src="imagenes/relu-2d-2.jpg"></p>
+</div>
+</div>
+</section>
+<section id="subiendo-una-dimensión-3" class="slide level2">
+<h2>Subiendo una dimensión</h2>
+<p>Tenemos una combinación por neurona, que luego se re-combinan:</p>
+<p><img data-src="imagenes/relu-2d-3.jpg"></p>
+</section>
+<section id="subiendo-una-dimensión-4" class="slide level2">
+<h2>Subiendo una dimensión</h2>
+<p>Lo que nos permite generar la aproximación final:</p>
+<div class="columns">
+<div class="column">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="imagenes/relu-2d-5.jpg"></p>
+<figcaption>Aproximación</figcaption>
+</figure>
+</div>
+</div><div class="column">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="imagenes/relu-2d-base.jpg"></p>
+<figcaption>Forma original</figcaption>
+</figure>
+</div>
+</div></div>
+</section>
 <section id="funciones-de-activación" class="slide level2">
 <h2>Funciones de activación</h2>
 <div class="medium-par">
 <p>Las no linealidades son lo que permite a la red aprender funciones complejas. Las tres más comunes:</p>
 </div>
-<div id="b513ac30" class="cell columns column-output-location" data-fig-height="3.5" data-execution_count="4">
+<div id="0b2c11f5" class="cell columns column-output-location" data-fig-height="3.5" data-execution_count="4">
 <div class="column">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href=""></a>z <span class="op">=</span> torch.linspace(<span class="op">-</span><span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">200</span>)</span>
 <span id="cb5-2"><a href=""></a></span>
@@ -503,7 +553,7 @@ Shape salida:  torch.Size([4, 1])</code></pre>
 <p>Para clasificación con <span class="math inline">\(K\)</span> clases, la última capa tiene <span class="math inline">\(K\)</span> neuronas. Softmax convierte esos valores (<em>logits</em>) en probabilidades que suman 1:</p>
 </div>
 <p><span class="math display">\[\text{softmax}(z_i) = \frac{e^{z_i}}{\sum_{j=1}^{K} e^{z_j}}\]</span></p>
-<div id="66fc286e" class="cell" data-execution_count="5">
+<div id="82029e0d" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href=""></a>logits <span class="op">=</span> torch.tensor([<span class="fl">2.0</span>, <span class="fl">1.0</span>, <span class="op">-</span><span class="fl">0.5</span>])</span>
 <span id="cb6-2"><a href=""></a>probs <span class="op">=</span> torch.softmax(logits, dim<span class="op">=</span><span class="dv">0</span>)</span>
 <span id="cb6-3"><a href=""></a><span class="bu">print</span>(<span class="st">"Logits:"</span>, logits.tolist())</span>
@@ -542,7 +592,7 @@ Probs:  [0.69  0.254 0.057]  suma = 1.0000001192092896</code></pre>
 <h2>Forward pass en PyTorch</h2>
 <div class="columns">
 <div class="column" style="width:60%;">
-<div id="4f1867ac" class="cell" data-execution_count="6">
+<div id="4a00c2d0" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href=""></a><span class="kw">class</span> MLPMini(nn.Module):</span>
 <span id="cb8-2"><a href=""></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>):</span>
 <span id="cb8-3"><a href=""></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
@@ -637,7 +687,7 @@ Probabilidades:
 <div class="small-par">
 <p>donde <span class="math inline">\(y_i = 1\)</span> para la clase correcta y 0 para las demás.</p>
 </div>
-<div id="bdfb77ac" class="cell" data-execution_count="7">
+<div id="295179fe" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href=""></a>loss_fn <span class="op">=</span> nn.CrossEntropyLoss()</span>
 <span id="cb10-2"><a href=""></a><span class="co"># Dos ejemplos, 3 clases. Etiquetas: clase 0 y clase 2.</span></span>
 <span id="cb10-3"><a href=""></a>logits <span class="op">=</span> torch.tensor([[<span class="fl">2.0</span>, <span class="fl">0.5</span>, <span class="op">-</span><span class="fl">1.0</span>],    <span class="co"># modelo "acierta" (logit alto para clase 0)</span></span>
@@ -765,7 +815,7 @@ Loss (malas predicciones):  3.6178650856018066</code></pre>
 </section>
 <section id="un-paso-de-entrenamiento-en-pytorch" class="slide level2">
 <h2>Un paso de entrenamiento en PyTorch</h2>
-<div id="7f42617a" class="cell" data-execution_count="8">
+<div id="6533f135" class="cell" data-execution_count="8">
 <div class="sourceCode cell-code" id="annotated-cell-6"><pre class="sourceCode numberSource python code-annotation-code number-lines code-with-copy code-annotated"><code class="sourceCode python"><span id="annotated-cell-6-1"><a href="#annotated-cell-6-1"></a>model <span class="op">=</span> MLPMini()</span>
 <span id="annotated-cell-6-2"><a href="#annotated-cell-6-2"></a>optimizer <span class="op">=</span> torch.optim.SGD(model.parameters(), lr<span class="op">=</span><span class="fl">0.1</span>)</span>
 <span id="annotated-cell-6-3"><a href="#annotated-cell-6-3"></a>loss_fn <span class="op">=</span> nn.CrossEntropyLoss()</span>
@@ -815,7 +865,7 @@ Loss después del paso: 1.0932</code></pre>
 <div class="medium-par">
 <p>Entrenar una red = repetir el paso anterior muchas veces sobre muchos batches:</p>
 </div>
-<div id="7840ca22" class="cell" data-execution_count="9">
+<div id="922343dc" class="cell" data-execution_count="9">
 <div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href=""></a><span class="cf">for</span> epoch <span class="kw">in</span> <span class="bu">range</span>(n_epochs):</span>
 <span id="cb14-2"><a href=""></a>    <span class="cf">for</span> x_batch, y_batch <span class="kw">in</span> train_loader:</span>
 <span id="cb14-3"><a href=""></a>        <span class="co"># Forward</span></span>
@@ -887,7 +937,7 @@ Loss después del paso: 1.0932</code></pre>
 </div>
 <div class="columns">
 <div class="column" style="width:70%;">
-<div id="5e905670" class="cell" data-execution_count="10">
+<div id="7d23acff" class="cell" data-execution_count="10">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -976,7 +1026,7 @@ Loss después del paso: 1.0932</code></pre>
 <li><strong>Overfitting</strong>: el modelo memoriza el entrenamiento pero no generaliza. Bajo error en train, alto en test.</li>
 </ul>
 </div>
-<div id="d7abd795" class="cell" data-execution_count="11">
+<div id="52b325f9" class="cell" data-execution_count="11">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -991,7 +1041,7 @@ Loss después del paso: 1.0932</code></pre>
 </section>
 <section id="curvas-de-entrenamiento-diagnóstico" class="slide level2">
 <h2>Curvas de entrenamiento: diagnóstico</h2>
-<div id="e86c0055" class="cell" data-fig-height="3.5" data-execution_count="12">
+<div id="7090a96c" class="cell" data-fig-height="3.5" data-execution_count="12">
 <div class="cell-output cell-output-display">
 <div>
 <figure>
@@ -1022,7 +1072,7 @@ Loss después del paso: 1.0932</code></pre>
 <div class="medium-par">
 <p>Si observamos que la val loss empieza a subir, podemos <strong>detener el entrenamiento</strong> en el epoch donde estaba más baja, y quedarnos con esos pesos. Se llama <em>early stopping</em>.</p>
 </div>
-<div id="ee402794" class="cell" data-fig-height="3.2" data-execution_count="13">
+<div id="1baa4faf" class="cell" data-fig-height="3.2" data-execution_count="13">
 <div class="cell-output cell-output-display">
 <div>
 <figure>
@@ -1062,7 +1112,7 @@ Loss después del paso: 1.0932</code></pre>
 <div class="medium-par">
 <p>Así, el optimizador prefiere soluciones con pesos pequeños, que tienden a ser más suaves.</p>
 </div>
-<div id="dae8ca77" class="cell" data-execution_count="14">
+<div id="b2704663" class="cell" data-execution_count="14">
 <div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href=""></a><span class="co"># En PyTorch se pasa como weight_decay al optimizador</span></span>
 <span id="cb15-2"><a href=""></a>optimizer <span class="op">=</span> torch.optim.Adam(</span>
 <span id="cb15-3"><a href=""></a>    model.parameters(),</span>
@@ -1104,7 +1154,7 @@ Loss después del paso: 1.0932</code></pre>
 <li class="fragment"><p>Es como entrenar un <strong>ensemble</strong> de muchas redes pequeñas distintas, todas con pesos compartidos.</p></li>
 </ul>
 </div>
-<div id="19b6cd57" class="cell" data-execution_count="15">
+<div id="47ed0f77" class="cell" data-execution_count="15">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1119,7 +1169,7 @@ Loss después del paso: 1.0932</code></pre>
 </section>
 <section id="dropout-en-pytorch" class="slide level2">
 <h2>Dropout en PyTorch</h2>
-<div id="a4279dcc" class="cell" data-execution_count="16">
+<div id="b6b94d00" class="cell" data-execution_count="16">
 <div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href=""></a>model <span class="op">=</span> nn.Sequential(</span>
 <span id="cb16-2"><a href=""></a>    nn.Linear(<span class="dv">100</span>, <span class="dv">64</span>),</span>
 <span id="cb16-3"><a href=""></a>    nn.ReLU(),</span>
@@ -1156,13 +1206,24 @@ Loss después del paso: 1.0932</code></pre>
 <div class="medium-par">
 <p>Retomamos el dataset de la clase anterior: diálogos de Homero, Marge, Bart y Lisa. Objetivo: clasificar al personaje a partir del texto.</p>
 </div>
-<div id="cd6575a9" class="cell" data-execution_count="17">
-<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href=""></a>data <span class="op">=</span> pd.read_parquet(<span class="st">"apoyo/data/data_simpsons.parquet"</span>)</span>
-<span id="cb18-2"><a href=""></a>data <span class="op">=</span> data.dropna(subset<span class="op">=</span>[<span class="st">"spoken_words"</span>])</span>
-<span id="cb18-3"><a href=""></a>data <span class="op">=</span> data[data[<span class="st">"spoken_words"</span>].<span class="bu">str</span>.strip().astype(<span class="bu">bool</span>)].copy()</span>
-<span id="cb18-4"><a href=""></a></span>
-<span id="cb18-5"><a href=""></a><span class="bu">print</span>(<span class="ss">f"Filas: </span><span class="sc">{</span><span class="bu">len</span>(data)<span class="sc">:,}</span><span class="ss">"</span>)</span>
-<span id="cb18-6"><a href=""></a><span class="bu">print</span>(data[<span class="st">"raw_character_text"</span>].value_counts())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div id="2d8fc272" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href=""></a><span class="co"># client = Minio(</span></span>
+<span id="cb18-2"><a href=""></a><span class="co">#     endpoint="api-minio.ine.gob.cl",</span></span>
+<span id="cb18-3"><a href=""></a><span class="co">#     access_key=os.getenv("MINIO_ACCESS_KEY"),</span></span>
+<span id="cb18-4"><a href=""></a><span class="co">#     secret_key=os.getenv("MINIO_SECRET_KEY"),</span></span>
+<span id="cb18-5"><a href=""></a><span class="co">#     secure=True,</span></span>
+<span id="cb18-6"><a href=""></a><span class="co"># )</span></span>
+<span id="cb18-7"><a href=""></a><span class="co"># client._region_map["desarrollo"] = "us-east-1"</span></span>
+<span id="cb18-8"><a href=""></a><span class="co"># response = client.get_object("desarrollo",</span></span>
+<span id="cb18-9"><a href=""></a><span class="co">#   "ooee/clases_ia/datos/data_simpsons.parquet")</span></span>
+<span id="cb18-10"><a href=""></a><span class="co"># content = response.read()</span></span>
+<span id="cb18-11"><a href=""></a><span class="co"># data = pd.read_parquet(io.BytesIO(content))</span></span>
+<span id="cb18-12"><a href=""></a>data <span class="op">=</span> pd.read_parquet(<span class="st">'data/data_simpsons.parquet'</span>)</span>
+<span id="cb18-13"><a href=""></a>data <span class="op">=</span> data.dropna(subset<span class="op">=</span>[<span class="st">"spoken_words"</span>])</span>
+<span id="cb18-14"><a href=""></a>data <span class="op">=</span> data[data[<span class="st">"spoken_words"</span>].<span class="bu">str</span>.strip().astype(<span class="bu">bool</span>)].copy()</span>
+<span id="cb18-15"><a href=""></a></span>
+<span id="cb18-16"><a href=""></a><span class="bu">print</span>(<span class="ss">f"Filas: </span><span class="sc">{</span><span class="bu">len</span>(data)<span class="sc">:,}</span><span class="ss">"</span>)</span>
+<span id="cb18-17"><a href=""></a><span class="bu">print</span>(data[<span class="st">"raw_character_text"</span>].value_counts())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Filas: 64,773
 raw_character_text
@@ -1179,7 +1240,7 @@ Name: count, dtype: int64</code></pre>
 <div class="medium-par">
 <p>Como puente con la clase anterior, empezamos usando <strong>BoW</strong> como entrada a un MLP. El MLP aprende una transformación no lineal sobre ese vector.</p>
 </div>
-<div id="51105b72" class="cell" data-execution_count="18">
+<div id="817c23b5" class="cell" data-execution_count="18">
 <div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href=""></a><span class="im">from</span> sklearn.feature_extraction.text <span class="im">import</span> CountVectorizer</span>
 <span id="cb20-2"><a href=""></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
 <span id="cb20-3"><a href=""></a></span>
@@ -1197,7 +1258,7 @@ Name: count, dtype: int64</code></pre>
 </section>
 <section id="definición-del-modelo" class="slide level2">
 <h2>Definición del modelo</h2>
-<div id="66fda1b6" class="cell" data-execution_count="19">
+<div id="d0029600" class="cell" data-execution_count="19">
 <div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href=""></a><span class="kw">class</span> ClasificadorSimpsons(nn.Module):</span>
 <span id="cb21-2"><a href=""></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, vocab_size, hidden<span class="op">=</span><span class="dv">128</span>, n_clases<span class="op">=</span><span class="dv">4</span>, p_drop<span class="op">=</span><span class="fl">0.3</span>):</span>
 <span id="cb21-3"><a href=""></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
@@ -1225,7 +1286,7 @@ Name: count, dtype: int64</code></pre>
 </section>
 <section id="loop-de-entrenamiento" class="slide level2">
 <h2>Loop de entrenamiento</h2>
-<div id="c6882fda" class="cell" data-execution_count="20">
+<div id="50b64e58" class="cell" data-execution_count="20">
 <div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href=""></a><span class="im">from</span> torch.utils.data <span class="im">import</span> DataLoader, TensorDataset</span>
 <span id="cb23-2"><a href=""></a></span>
 <span id="cb23-3"><a href=""></a>train_ds <span class="op">=</span> TensorDataset(torch.from_numpy(X_tr), torch.from_numpy(y_tr).<span class="bu">long</span>())</span>
@@ -1399,289 +1460,6 @@ Name: count, dtype: int64</code></pre>
 <p>Ahora, intenten usar <code>ciuo.parquet</code> para entrenar un modelo MLP, similar a como vimos en esta clase.</p>
 </section></section>
 <section>
-<section id="arquitecturas-para-secuencias" class="title-slide slide level1 center">
-<h1>Arquitecturas para secuencias</h1>
-
-</section>
-<section id="el-problema-del-orden" class="slide level2">
-<h2>El problema del orden</h2>
-<div class="medium-par">
-<ul>
-<li class="fragment">BoW y TF-IDF tratan al texto como una <strong>bolsa sin orden</strong>.</li>
-<li class="fragment">Pero el orden importa: <em>“ella no es feliz”</em> ≠ <em>“no, ella es feliz”</em>.</li>
-<li class="fragment">Un MLP clásico recibe un vector de tamaño fijo; no puede procesar secuencias de largo variable de manera natural.</li>
-</ul>
-</div>
-<div class="fragment concepto-box">
-<p><strong>Idea</strong>: procesar el texto <strong>token por token</strong>, manteniendo un <strong>estado interno</strong> que acumule información de lo visto hasta ahora.</p>
-</div>
-</section>
-<section id="del-one-hot-a-embeddings-densos" class="slide level2">
-<h2>Del one-hot a embeddings densos</h2>
-<div class="medium-par">
-<ul>
-<li class="fragment"><p>Representar cada palabra como un vector one-hot de tamaño <em>vocab</em> es ineficiente y pierde relaciones entre palabras.</p></li>
-<li class="fragment"><p>Los <strong>embeddings</strong> son vectores densos de baja dimensión (50–300) que se aprenden junto con la red.</p></li>
-<li class="fragment"><p>Palabras con usos similares terminan con vectores cercanos en ese espacio.</p></li>
-</ul>
-</div>
-<div id="1c9904b9" class="cell" data-execution_count="21">
-<div class="cell-output cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><img data-src="clase-dl_files/figure-revealjs/cell-22-output-1.png" class="quarto-figure quarto-figure-center"></p>
-</figure>
-</div>
-</div>
-</div>
-<div class="fragment small-par">
-<p>Es una proyección 2D (t-SNE / UMAP) de un espacio de 50–300 dimensiones: la red <strong>aprende</strong> esta geometría sola, sin que le digamos qué palabras se parecen.</p>
-</div>
-</section>
-<section id="embeddings-en-pytorch" class="slide level2">
-<h2>Embeddings en PyTorch</h2>
-<div id="2299af2d" class="cell" data-execution_count="22">
-<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href=""></a>vocab_size <span class="op">=</span> <span class="dv">10_000</span></span>
-<span id="cb25-2"><a href=""></a>embed_dim <span class="op">=</span> <span class="dv">64</span></span>
-<span id="cb25-3"><a href=""></a>emb <span class="op">=</span> nn.Embedding(vocab_size, embed_dim)</span>
-<span id="cb25-4"><a href=""></a></span>
-<span id="cb25-5"><a href=""></a><span class="co"># Un batch de 3 secuencias, cada una con 5 tokens (índices de palabras)</span></span>
-<span id="cb25-6"><a href=""></a>tokens <span class="op">=</span> torch.randint(<span class="dv">0</span>, vocab_size, (<span class="dv">3</span>, <span class="dv">5</span>))</span>
-<span id="cb25-7"><a href=""></a>vectores <span class="op">=</span> emb(tokens)</span>
-<span id="cb25-8"><a href=""></a></span>
-<span id="cb25-9"><a href=""></a><span class="bu">print</span>(<span class="st">"Shape tokens:   "</span>, tokens.shape,    <span class="st">"(batch=3, seq_len=5)"</span>)</span>
-<span id="cb25-10"><a href=""></a><span class="bu">print</span>(<span class="st">"Shape vectores: "</span>, vectores.shape, <span class="st">"(batch=3, seq_len=5, embed_dim=64)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>Shape tokens:    torch.Size([3, 5]) (batch=3, seq_len=5)
-Shape vectores:  torch.Size([3, 5, 64]) (batch=3, seq_len=5, embed_dim=64)</code></pre>
-</div>
-</div>
-<div class="fragment small-par">
-<p>También se pueden usar embeddings <strong>pre-entrenados</strong> (word2vec, GloVe, fastText) y congelarlos o afinarlos durante el entrenamiento.</p>
-</div>
-</section></section>
-<section>
-<section id="rnn" class="title-slide slide level1 center">
-<h1>RNN</h1>
-
-</section>
-<section id="redes-recurrentes-la-idea" class="slide level2">
-<h2>Redes recurrentes: la idea</h2>
-<div class="medium-par">
-<p>Una <strong>RNN</strong> procesa la secuencia token a token, manteniendo un <strong>estado oculto</strong> <span class="math inline">\(h_t\)</span> que se actualiza en cada paso:</p>
-</div>
-<p><span class="math display">\[h_t = f(W_h \, h_{t-1} + W_x \, x_t + b)\]</span></p>
-<div class="medium-par">
-<p>donde <span class="math inline">\(x_t\)</span> es el embedding del token en la posición <span class="math inline">\(t\)</span>, y <span class="math inline">\(h_{t-1}\)</span> es el estado tras procesar los tokens anteriores.</p>
-</div>
-<div id="b691d646" class="cell" data-execution_count="23">
-<div class="cell-output cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><img data-src="clase-dl_files/figure-revealjs/cell-24-output-1.png" class="quarto-figure quarto-figure-center"></p>
-</figure>
-</div>
-</div>
-</div>
-<div class="fragment small-par">
-<p>Es <strong>una sola</strong> celda (mismos pesos) aplicada repetidamente; el estado <span class="math inline">\(h_t\)</span> es el hilo que transporta la memoria de un paso al siguiente.</p>
-</div>
-</section>
-<section id="rnn-en-pytorch" class="slide level2">
-<h2>RNN en PyTorch</h2>
-<div id="08ce388b" class="cell" data-execution_count="24">
-<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href=""></a>rnn <span class="op">=</span> nn.RNN(input_size<span class="op">=</span><span class="dv">64</span>, hidden_size<span class="op">=</span><span class="dv">32</span>, batch_first<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb27-2"><a href=""></a></span>
-<span id="cb27-3"><a href=""></a><span class="co"># Batch de 2 secuencias, cada una de largo 5, con embeddings de dim 64</span></span>
-<span id="cb27-4"><a href=""></a>x <span class="op">=</span> torch.randn(<span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">64</span>)</span>
-<span id="cb27-5"><a href=""></a></span>
-<span id="cb27-6"><a href=""></a>out, h_final <span class="op">=</span> rnn(x)</span>
-<span id="cb27-7"><a href=""></a><span class="bu">print</span>(<span class="st">"out (todos los estados):"</span>, out.shape,     <span class="st">"(batch, seq_len, hidden)"</span>)</span>
-<span id="cb27-8"><a href=""></a><span class="bu">print</span>(<span class="st">"h_final (último estado):"</span>, h_final.shape, <span class="st">"(num_layers, batch, hidden)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>out (todos los estados): torch.Size([2, 5, 32]) (batch, seq_len, hidden)
-h_final (último estado): torch.Size([1, 2, 32]) (num_layers, batch, hidden)</code></pre>
-</div>
-</div>
-<div class="fragment medium-par">
-<p>Para clasificación de una secuencia completa (p.&nbsp;ej., qué personaje la dijo), se suele usar <strong>el último estado oculto</strong> como representación de toda la frase y pasarlo a una capa lineal de salida.</p>
-</div>
-</section>
-<section id="limitación-vanishing-gradient" class="slide level2">
-<h2>Limitación: vanishing gradient</h2>
-<div class="medium-par">
-<ul>
-<li class="fragment"><p>En secuencias largas, los gradientes que se propagan hacia atrás se multiplican muchas veces.</p></li>
-<li class="fragment"><p>Si los factores son <span class="math inline">\(&lt; 1\)</span>, el gradiente <strong>desaparece</strong> → las primeras posiciones no se aprenden.</p></li>
-<li class="fragment"><p>Si son <span class="math inline">\(&gt; 1\)</span>, <strong>explota</strong> → entrenamiento inestable.</p></li>
-<li class="fragment"><p>Consecuencia: una RNN “vainilla” tiene memoria corta; le cuesta relacionar información separada por muchos tokens.</p></li>
-</ul>
-</div>
-<div class="fragment medium-par">
-<p>Esto motivó el desarrollo de arquitecturas con <strong>gates</strong>: LSTM y GRU.</p>
-</div>
-</section></section>
-<section>
-<section id="lstm-y-gru" class="title-slide slide level1 center">
-<h1>LSTM y GRU</h1>
-
-</section>
-<section id="lstm-long-short-term-memory" class="slide level2">
-<h2>LSTM: Long Short-Term Memory</h2>
-<div class="medium-par">
-<ul>
-<li class="fragment"><p>Extiende la RNN con un <strong>estado de celda</strong> adicional y tres <strong>compuertas</strong> (gates) aprendidas:</p>
-<ul>
-<li class="fragment"><strong>Forget gate</strong>: qué parte del estado anterior olvidar.</li>
-<li class="fragment"><strong>Input gate</strong>: qué información nueva incorporar.</li>
-<li class="fragment"><strong>Output gate</strong>: qué parte del estado exponer como salida.</li>
-</ul></li>
-<li class="fragment"><p>Las gates permiten que la red aprenda a <strong>mantener información por muchos pasos</strong> sin degradarla.</p></li>
-</ul>
-</div>
-<div id="267b792d" class="cell" data-execution_count="25">
-<div class="cell-output cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><img data-src="clase-dl_files/figure-revealjs/cell-26-output-1.png" class="quarto-figure quarto-figure-center"></p>
-</figure>
-</div>
-</div>
-</div>
-</section>
-<section id="lstm-en-pytorch" class="slide level2">
-<h2>LSTM en PyTorch</h2>
-<div id="53185dff" class="cell" data-execution_count="26">
-<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href=""></a>lstm <span class="op">=</span> nn.LSTM(input_size<span class="op">=</span><span class="dv">64</span>, hidden_size<span class="op">=</span><span class="dv">32</span>, batch_first<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb29-2"><a href=""></a></span>
-<span id="cb29-3"><a href=""></a>x <span class="op">=</span> torch.randn(<span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">64</span>)</span>
-<span id="cb29-4"><a href=""></a>out, (h_n, c_n) <span class="op">=</span> lstm(x)</span>
-<span id="cb29-5"><a href=""></a></span>
-<span id="cb29-6"><a href=""></a><span class="bu">print</span>(<span class="st">"out:"</span>, out.shape, <span class="st">"(todos los estados ocultos)"</span>)</span>
-<span id="cb29-7"><a href=""></a><span class="bu">print</span>(<span class="st">"h_n:"</span>, h_n.shape, <span class="st">"(último hidden state)"</span>)</span>
-<span id="cb29-8"><a href=""></a><span class="bu">print</span>(<span class="st">"c_n:"</span>, c_n.shape, <span class="st">"(último cell state)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>out: torch.Size([2, 5, 32]) (todos los estados ocultos)
-h_n: torch.Size([1, 2, 32]) (último hidden state)
-c_n: torch.Size([1, 2, 32]) (último cell state)</code></pre>
-</div>
-</div>
-<div class="fragment small-par">
-<p>La API es casi idéntica a <code>nn.RNN</code>, pero LSTM mantiene dos estados (hidden + cell). En la práctica, casi siempre preferida a la RNN vanilla.</p>
-</div>
-</section>
-<section id="gru-versión-más-liviana" class="slide level2">
-<h2>GRU: versión más liviana</h2>
-<div class="medium-par">
-<p>La <strong>GRU</strong> (Gated Recurrent Unit) simplifica la LSTM: combina forget + input en una sola <strong>update gate</strong> y elimina el cell state separado.</p>
-</div>
-<div id="ed9a1c40" class="cell" data-execution_count="27">
-<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href=""></a>gru <span class="op">=</span> nn.GRU(input_size<span class="op">=</span><span class="dv">64</span>, hidden_size<span class="op">=</span><span class="dv">32</span>, batch_first<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb31-2"><a href=""></a></span>
-<span id="cb31-3"><a href=""></a>out, h_n <span class="op">=</span> gru(torch.randn(<span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">64</span>))</span>
-<span id="cb31-4"><a href=""></a><span class="bu">print</span>(<span class="st">"out:"</span>, out.shape, <span class="st">" h_n:"</span>, h_n.shape)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>out: torch.Size([2, 5, 32])  h_n: torch.Size([1, 2, 32])</code></pre>
-</div>
-</div>
-<div class="medium-par">
-<table class="caption-top">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th></th>
-<th>LSTM</th>
-<th>GRU</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><strong>Parámetros</strong></td>
-<td>Más (3 gates + cell state)</td>
-<td>Menos (2 gates)</td>
-</tr>
-<tr class="even">
-<td><strong>Velocidad</strong></td>
-<td>Más lenta</td>
-<td>Más rápida</td>
-</tr>
-<tr class="odd">
-<td><strong>Capacidad</strong></td>
-<td>Mayor para secuencias muy largas</td>
-<td>Similar en la mayoría de casos prácticos</td>
-</tr>
-<tr class="even">
-<td><strong>Cuándo usar</strong></td>
-<td>Secuencias largas o problemas complejos</td>
-<td>Buen default; entrenamiento más rápido</td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<section id="clasificador-de-secuencias-end-to-end" class="slide level2">
-<h2>Clasificador de secuencias end-to-end</h2>
-<div id="473340dc" class="cell" data-execution_count="28">
-<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href=""></a><span class="kw">class</span> ClasificadorLSTM(nn.Module):</span>
-<span id="cb33-2"><a href=""></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, vocab_size, embed_dim<span class="op">=</span><span class="dv">64</span>, hidden<span class="op">=</span><span class="dv">128</span>, n_clases<span class="op">=</span><span class="dv">4</span>):</span>
-<span id="cb33-3"><a href=""></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
-<span id="cb33-4"><a href=""></a>        <span class="va">self</span>.emb <span class="op">=</span> nn.Embedding(vocab_size, embed_dim, padding_idx<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb33-5"><a href=""></a>        <span class="va">self</span>.lstm <span class="op">=</span> nn.LSTM(embed_dim, hidden, batch_first<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb33-6"><a href=""></a>        <span class="va">self</span>.drop <span class="op">=</span> nn.Dropout(<span class="fl">0.3</span>)</span>
-<span id="cb33-7"><a href=""></a>        <span class="va">self</span>.fc <span class="op">=</span> nn.Linear(hidden, n_clases)</span>
-<span id="cb33-8"><a href=""></a></span>
-<span id="cb33-9"><a href=""></a>    <span class="kw">def</span> forward(<span class="va">self</span>, tokens):</span>
-<span id="cb33-10"><a href=""></a>        x <span class="op">=</span> <span class="va">self</span>.emb(tokens)               <span class="co"># (batch, seq, embed_dim)</span></span>
-<span id="cb33-11"><a href=""></a>        _, (h_n, _) <span class="op">=</span> <span class="va">self</span>.lstm(x)         <span class="co"># h_n: (1, batch, hidden)</span></span>
-<span id="cb33-12"><a href=""></a>        h <span class="op">=</span> <span class="va">self</span>.drop(h_n.squeeze(<span class="dv">0</span>))      <span class="co"># (batch, hidden)</span></span>
-<span id="cb33-13"><a href=""></a>        <span class="cf">return</span> <span class="va">self</span>.fc(h)                  <span class="co"># logits (batch, n_clases)</span></span>
-<span id="cb33-14"><a href=""></a></span>
-<span id="cb33-15"><a href=""></a><span class="co"># Verificamos con datos dummy</span></span>
-<span id="cb33-16"><a href=""></a>model <span class="op">=</span> ClasificadorLSTM(vocab_size<span class="op">=</span><span class="dv">10_000</span>)</span>
-<span id="cb33-17"><a href=""></a>dummy_tokens <span class="op">=</span> torch.randint(<span class="dv">0</span>, <span class="dv">10_000</span>, (<span class="dv">4</span>, <span class="dv">12</span>))   <span class="co"># 4 frases de 12 tokens</span></span>
-<span id="cb33-18"><a href=""></a><span class="bu">print</span>(<span class="st">"Salida:"</span>, model(dummy_tokens).shape, <span class="st">"(batch=4, n_clases=4)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>Salida: torch.Size([4, 4]) (batch=4, n_clases=4)</code></pre>
-</div>
-</div>
-</section>
-<section id="entrenamiento-del-lstm-solo-código" class="slide level2">
-<h2>Entrenamiento del LSTM (solo código)</h2>
-<div id="18f1b441" class="cell" data-execution_count="29">
-<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href=""></a><span class="im">from</span> torch.utils.data <span class="im">import</span> DataLoader</span>
-<span id="cb35-2"><a href=""></a></span>
-<span id="cb35-3"><a href=""></a>model <span class="op">=</span> ClasificadorLSTM(vocab_size<span class="op">=</span>VOCAB_SIZE)</span>
-<span id="cb35-4"><a href=""></a>opt <span class="op">=</span> torch.optim.Adam(model.parameters(), lr<span class="op">=</span><span class="fl">1e-3</span>)</span>
-<span id="cb35-5"><a href=""></a>loss_fn <span class="op">=</span> nn.CrossEntropyLoss()</span>
-<span id="cb35-6"><a href=""></a></span>
-<span id="cb35-7"><a href=""></a>best_val, paciencia, sin_mejora <span class="op">=</span> <span class="bu">float</span>(<span class="st">"inf"</span>), <span class="dv">3</span>, <span class="dv">0</span></span>
-<span id="cb35-8"><a href=""></a><span class="cf">for</span> epoch <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">30</span>):</span>
-<span id="cb35-9"><a href=""></a>    model.train()</span>
-<span id="cb35-10"><a href=""></a>    <span class="cf">for</span> tokens, y <span class="kw">in</span> train_loader:</span>
-<span id="cb35-11"><a href=""></a>        opt.zero_grad()</span>
-<span id="cb35-12"><a href=""></a>        loss <span class="op">=</span> loss_fn(model(tokens), y)</span>
-<span id="cb35-13"><a href=""></a>        loss.backward()</span>
-<span id="cb35-14"><a href=""></a>        opt.step()</span>
-<span id="cb35-15"><a href=""></a></span>
-<span id="cb35-16"><a href=""></a>    val_loss <span class="op">=</span> evaluar(model, val_loader, loss_fn)</span>
-<span id="cb35-17"><a href=""></a>    <span class="cf">if</span> val_loss <span class="op">&lt;</span> best_val:</span>
-<span id="cb35-18"><a href=""></a>        best_val, sin_mejora <span class="op">=</span> val_loss, <span class="dv">0</span></span>
-<span id="cb35-19"><a href=""></a>        torch.save(model.state_dict(), <span class="st">"best.pt"</span>)</span>
-<span id="cb35-20"><a href=""></a>    <span class="cf">else</span>:</span>
-<span id="cb35-21"><a href=""></a>        sin_mejora <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb35-22"><a href=""></a>        <span class="cf">if</span> sin_mejora <span class="op">&gt;=</span> paciencia:</span>
-<span id="cb35-23"><a href=""></a>            <span class="bu">print</span>(<span class="ss">f"Early stopping en epoch </span><span class="sc">{</span>epoch<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb35-24"><a href=""></a>            <span class="cf">break</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-</div>
-<div class="fragment nota-box">
-<p>Este bloque no se ejecuta en el render — solo muestra el esqueleto de un entrenamiento con <strong>early stopping</strong> y <strong>checkpointing</strong> del mejor modelo.</p>
-</div>
-</section></section>
-<section>
 <section id="cierre" class="title-slide slide level1 center">
 <h1>Cierre</h1>
 
@@ -1694,23 +1472,21 @@ c_n: torch.Size([1, 2, 32]) (último cell state)</code></pre>
 <li class="fragment"><strong>Entrenamiento</strong>: forward pass, loss, <code>loss.backward()</code>, <code>optimizer.step()</code>.</li>
 <li class="fragment"><strong>Overfitting vs.&nbsp;underfitting</strong>: diagnóstico con curvas de train/val.</li>
 <li class="fragment"><strong>Regularización</strong>: L2 (weight decay), dropout, early stopping, data augmentation.</li>
-<li class="fragment"><strong>Embeddings</strong>: representaciones densas aprendidas para tokens.</li>
-<li class="fragment"><strong>RNN / LSTM / GRU</strong>: arquitecturas para procesar secuencias manteniendo estado.</li>
 </ol>
 </div>
 </section>
-<section id="qué-queda-para-las-próximas-clases" class="slide level2">
-<h2>Qué queda para las próximas clases</h2>
+<section id="qué-queda-para-la-próxima-clase" class="slide level2">
+<h2>Qué queda para la próxima clase</h2>
 <div class="medium-par">
 <ul>
-<li class="fragment"><strong>Mecanismos de atención</strong>: permiten a cada posición mirar directamente a cualquier otra.</li>
+<li class="fragment"><strong>Embeddings</strong>: Representaciones complejas de texto</li>
+<li class="fragment"><strong>GRU/LSTM</strong>: redes neuronales específicas para secuencias.</li>
 <li class="fragment"><strong>Transformers</strong>: arquitectura basada enteramente en atención; base de los LLMs modernos.</li>
 <li class="fragment"><strong>Fine-tuning de modelos pre-entrenados</strong>: aprovechar BERT, RoBERTa, etc. en nuestros problemas.</li>
-<li class="fragment"><strong>Regularización avanzada</strong>: batch normalization, layer normalization.</li>
 </ul>
 </div>
 <div class="fragment concepto-box">
-<p>Las ideas de hoy (forward, backprop, embeddings, dropout) siguen siendo la base. Transformers son un cambio de <strong>arquitectura</strong>, no de <strong>principios</strong>.</p>
+<p>Las ideas de hoy (forward, backprop, embeddings, dropout) siguen siendo la base. LSTM, GRU, Transformers son un cambio de <strong>arquitectura</strong>, no de <strong>principios</strong>.</p>
 </div>
 </section></section>
 <section id="section-1" class="title-slide slide level1 center">
